@@ -53,7 +53,7 @@ function explain(status: number | undefined): string {
     case 404:
       return 'Demo sign-in is not available.';
     case 429:
-      return 'Too many failed attempts for this email. Try again in 15 minutes.';
+      return 'Too many sign-in attempts. Try again in 15 minutes.';
     default:
       return 'The system is not responding. Try again in a moment.';
   }

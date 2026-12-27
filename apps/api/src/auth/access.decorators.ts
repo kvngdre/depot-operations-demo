@@ -39,7 +39,9 @@ export const Roles = (...roles: [Role, ...Role[]]) =>
   );
 
 export const ApiLoginLimit = () =>
-  ApiTooManyRequestsResponse({ description: 'Too many failed attempts for this email' });
+  ApiTooManyRequestsResponse({
+    description: 'Too many sign-in attempts for this email or address',
+  });
 
 /** The signed-in user. Only use it on routes that are not public. */
 export const CurrentUser = createParamDecorator(

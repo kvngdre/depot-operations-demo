@@ -1,5 +1,5 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import type { CurrentUserData } from './api-types';
@@ -12,10 +12,13 @@ const baseUrl = () => process.env.API_INTERNAL_URL ?? 'http://localhost:3001';
 /** Calls the API as the signed-in user, by passing on their session cookie. */
 export async function callApi(path: string, init: { method?: string; body?: unknown } = {}) {
   const session = (await cookies()).get(SESSION_COOKIE)?.value;
+  // Lets the API limit sign-ins per visitor. Otherwise they would all appear to come from here.
+  const visitor = (await headers()).get('x-forwarded-for');
   return fetch(`${baseUrl()}${path}`, {
     method: init.method ?? 'GET',
     headers: {
       ...(init.body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(visitor && { 'X-Forwarded-For': visitor }),
       ...(session && { Cookie: `${SESSION_COOKIE}=${session}` }),
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),

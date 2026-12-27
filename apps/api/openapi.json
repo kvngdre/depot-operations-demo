@@ -47,7 +47,7 @@
             "description": "Email or password is incorrect"
           },
           "429": {
-            "description": "Too many failed attempts for this email"
+            "description": "Too many sign-in attempts for this email or address"
           }
         },
         "tags": [
@@ -75,6 +75,9 @@
           },
           "404": {
             "description": "Demo mode is off"
+          },
+          "429": {
+            "description": "Too many sign-in attempts for this email or address"
           }
         },
         "tags": [

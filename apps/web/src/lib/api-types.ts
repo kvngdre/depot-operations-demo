@@ -302,7 +302,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Too many failed attempts for this email */
+            /** @description Too many sign-in attempts for this email or address */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -333,6 +333,13 @@ export interface operations {
             };
             /** @description Demo mode is off */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many sign-in attempts for this email or address */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

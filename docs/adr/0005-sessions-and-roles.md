@@ -18,10 +18,16 @@ The API must know who is calling and what they may do. When an Admin disables a 
 
 **Audit entries need a transaction.** `AuditService.record` accepts only an open transaction. Calling it with the plain database connection does not compile, so an entry cannot be saved separately from its change.
 
+**Two sign-in limits.** In any 15 minutes, an email allows 10 attempts, and a visitor's address allows 30 sign-ins of any kind, including demo sign-ins. The first protects one account from many visitors. The second stops one visitor trying many accounts. IPv6 addresses are grouped by /64 network, since one customer usually controls all of it.
+
+**Visitor addresses are trusted selectively.** Sign-ins reach the API through Next.js, which passes on `X-Forwarded-For`. Anyone can send that header, so the API believes it only from the callers in `TRUSTED_PROXIES`.
+
 ## Consequences
 
 - Signing out, disabling a user and changing a role all apply on the next request. A JWT would stay valid until it expired.
 - Each request costs one extra indexed query.
-- Passwords are hashed with Argon2id. Ten failed attempts for an email block it for 15 minutes. Someone could use that to block another person's password sign-in, but one-click demo sign-in is not affected.
+- Passwords are hashed with Argon2id. Someone could use the email limit to block another person's password sign-in, but one-click demo sign-in is not affected.
 - Shared demo accounts cannot be changed, because their logins are public.
-- A visitor using the demo Admin account can still create users. Resetting the demo data removes them.
+- A visitor using the demo Admin account can still create users. Demo mode accepts only `@demo.example` emails, so no real address is shown to other visitors. Names are still free text. Resetting the demo data removes both.
+- People sharing one internet address also share its limit of 30 sign-ins.
+- The deployment must put a proxy that sets `X-Forwarded-For` in front of Next.js. Otherwise visitors can forge their address.

@@ -30,8 +30,12 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Signed in. The session cookie is set.' })
   @ApiUnauthorizedResponse({ description: 'Email or password is incorrect' })
   @ApiLoginLimit()
-  async login(@Body() body: LoginRequest, @Res({ passthrough: true }) response: Response) {
-    this.setCookie(response, await this.auth.login(body.email, body.password));
+  async login(
+    @Body() body: LoginRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.setCookie(response, await this.auth.login(body.email, body.password, request.ip));
   }
 
   @Post('demo-login')
@@ -39,8 +43,13 @@ export class AuthController {
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Signed in as the demo account for the role' })
   @ApiNotFoundResponse({ description: 'Demo mode is off' })
-  async demoLogin(@Body() body: DemoLoginRequest, @Res({ passthrough: true }) response: Response) {
-    this.setCookie(response, await this.auth.demoLogin(body.role));
+  @ApiLoginLimit()
+  async demoLogin(
+    @Body() body: DemoLoginRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.setCookie(response, await this.auth.demoLogin(body.role, request.ip));
   }
 
   /** Public, so signing out twice or after the session expired still works. */

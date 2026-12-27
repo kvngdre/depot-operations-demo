@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { MAX_FAILURES } from '../src/auth/login-limiter';
+import { MAX_PER_ADDRESS, MAX_PER_EMAIL } from '../src/auth/login-limiter';
 import { createDatabase } from '../src/db/client';
 import { sessions, users } from '../src/db/schema';
 import { type Api, cookieOf, DEMO_PASSWORD, resetTestData, startApi } from './api-harness';
@@ -48,14 +48,49 @@ describe('signing in and out', () => {
 
   it('blocks simultaneous password guesses once the limit is reached', async () => {
     const guesses = await Promise.all(
-      Array.from({ length: MAX_FAILURES + 5 }, () => login('admin@demo.example', 'wrong')),
+      Array.from({ length: MAX_PER_EMAIL + 5 }, () => login('admin@demo.example', 'wrong')),
     );
     const statuses = guesses.map((guess) => guess.status);
-    expect(statuses.filter((status) => status === 401)).toHaveLength(MAX_FAILURES);
+    expect(statuses.filter((status) => status === 401)).toHaveLength(MAX_PER_EMAIL);
     expect(statuses.filter((status) => status === 429)).toHaveLength(5);
     const blocked = await login('admin@demo.example').expect(429);
     expect(blocked.body).toMatchObject({ code: 'TOO_MANY_ATTEMPTS' });
     await login('operations@demo.example').expect(204);
+  });
+
+  describe('limit per visitor address', () => {
+    const demoLogin = (target: Api, forwardedFor: string) =>
+      target
+        .http()
+        .post('/auth/demo-login')
+        .set('X-Forwarded-For', forwardedFor)
+        .send({ role: 'CUSTOMER' });
+
+    it('stops one visitor guessing across many emails, and then opening demo sessions', async () => {
+      for (let i = 0; i < MAX_PER_ADDRESS; i++) {
+        await login(`guess${i}@demo.example`, 'wrong').expect(401);
+      }
+      await login('one-more@demo.example', 'wrong').expect(429);
+      await demoLogin(api, '198.51.100.1').expect(429);
+    });
+
+    it('ignores a forged address from an untrusted caller', async () => {
+      for (let i = 0; i < MAX_PER_ADDRESS; i++) {
+        await demoLogin(api, `198.51.100.${i}`).expect(204);
+      }
+      await demoLogin(api, '198.51.100.200').expect(429);
+    });
+
+    it('counts visitors separately behind a trusted proxy, using the address the proxy added', async () => {
+      const proxied = await startApi({ env: { TRUSTED_PROXIES: 'loopback' } });
+      for (let i = 0; i < MAX_PER_ADDRESS; i++) {
+        // The first address is whatever the visitor claimed. The last is what the proxy saw.
+        await demoLogin(proxied, `198.51.100.${i}, 203.0.113.5`).expect(204);
+      }
+      await demoLogin(proxied, '203.0.113.5').expect(429);
+      await demoLogin(proxied, '203.0.113.6').expect(204);
+      await proxied.stop();
+    });
   });
 
   it('ends the session on the server at sign-out', async () => {

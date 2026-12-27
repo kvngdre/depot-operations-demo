@@ -78,7 +78,8 @@ The audit log and reconciliation are designed to support audits. This project do
 - Volumes are not corrected for temperature.
 - One order is carried by one truck, so an order cannot exceed the largest truck's capacity.
 - Scheduling a truck does not reserve stock. Stock is checked when loading is recorded.
-- Failed sign-ins are counted in memory, so the limit applies to a single API process.
+- Sign-in attempts are counted in memory, so the limits apply to a single API process.
+- The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
 - There is no password reset or change.
 - Refunds for cancelled orders are not modelled.
 

@@ -19,8 +19,10 @@ export class AuthService {
   ) {}
 
   /** Returns a session token. */
-  async login(email: string, password: string): Promise<string> {
-    this.limiter.begin(email);
+  async login(email: string, password: string, address?: string): Promise<string> {
+    // The address goes first, so a blocked visitor cannot use up someone else's email limit.
+    this.limiter.countAddress(address);
+    this.limiter.countEmail(email);
     const [user] = await this.db.select().from(users).where(eq(users.email, email));
     const matches = await checkPassword(user?.passwordHash, password);
     // One message for every cause, so it does not reveal which accounts exist.
@@ -32,8 +34,9 @@ export class AuthService {
   }
 
   /** Signs in as the shared demo account for a role. Does not exist outside demo mode. */
-  async demoLogin(role: Role): Promise<string> {
+  async demoLogin(role: Role, address?: string): Promise<string> {
     if (this.env.DEMO_MODE !== 'true') throw new NotFoundException();
+    this.limiter.countAddress(address);
     const [user] = await this.db
       .select({ id: users.id })
       .from(users)
