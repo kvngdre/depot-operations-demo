@@ -1,10 +1,13 @@
 # 0006: Locking a tank before changing its stock
 
-**Status:** accepted. To be implemented in Milestone 3.
+**Status:** accepted. Implemented for loadings in Milestone 3. Milestone 4 extends it to receipts, adjustments and corrections.
 
 ## Context
 
-Book stock is the sum of a tank's movements ([0003](0003-append-only-ledger.md)). Two loadings recorded at the same moment could each read enough stock, and together take more than the tank holds.
+Two things can go wrong when trucks share a tank. Both are races.
+
+- **Overdrawing.** Book stock is the sum of a tank's movements ([0003](0003-append-only-ledger.md)). Two loadings recorded at the same moment could each read enough stock, and together take more than the tank holds.
+- **Starting what cannot be finished.** Two trucks could both start loading when there is stock for one. The second could then neither finish nor cancel, and would block its bay.
 
 ## Decision
 
@@ -12,6 +15,16 @@ Book stock is the sum of a tank's movements ([0003](0003-append-only-ledger.md))
 2. **Set `READ COMMITTED` explicitly on the transaction.** Each statement then sees everything committed before it started. The correctness of the sum depends on this, so it is not left to the server's default.
 3. **Use one function for all stock writes.** Loadings, receipts, adjustments and reconciliation corrections all go through it. A write that skipped the lock would not be protected.
 4. **Take locks in a fixed order:** order, visit, then tank. Transactions that take the same locks in the same order cannot deadlock each other.
+5. **Reserve stock when loading starts.** Under the tank lock, available stock is the ledger total minus the ordered volumes of other visits that are `LOADING` from that tank. If the order does not fit, loading is refused with `409` and the visit stays `ARRIVED`.
+6. **Check again when the load is recorded.** Under the same lock, the load must fit within the ledger total. Stock can fall after loading starts, for example through an adjustment.
+
+### The reservation is the visit's status
+
+There is no reservation table. A visit already records its tank, and its order records the volume, so `LOADING` is the reservation. It ends in the same transaction that adds the stock movement, so a load is never counted twice or missed. No migration was needed.
+
+### The final check ignores other reservations
+
+Suppose two trucks are loading 40,000 litres each and an adjustment leaves 40,000 in the tank. If each load counted the other's reservation, both would be refused for ever. Checking the ledger alone lets one finish. The other is refused until stock arrives.
 
 ## Evidence
 
@@ -26,10 +39,14 @@ Each approach was tried on PostgreSQL 16, outside this codebase. Two transaction
 
 The last two fail even though they take the lock. PostgreSQL fixes the view of the data before the wait begins: per statement under `READ COMMITTED`, and per transaction under `REPEATABLE READ`. After waiting, the sum still misses the other loading. `REPEATABLE READ` raises no error, because the tank row was locked but never changed.
 
-## Tests required in Milestone 3
+## Tests
 
-- **Concurrent requests:** two simultaneous API requests load from a tank with stock for only one. Exactly one succeeds, the other gets `409`, and one movement is added.
-- **Proof of the lock:** a test holds the tank lock open and confirms that a loading waits for it. Without this, the first test could pass through lucky timing.
+In `apps/api/test/stock.spec.ts`:
+
+- **Reservation:** two trucks in different bays start at the same moment, with stock for only one. One starts. The other gets `409` and stays `ARRIVED`.
+- **Concurrent loads:** two trucks are loading when stock falls, and both loads are recorded at once. Exactly one succeeds, the other gets `409`, and one movement is added.
+- **Proof of the lock:** a test holds the tank lock, confirms that the request waits, takes stock, then lets go. The request must see the new total. This is done for starting and for recording. Without it, the other tests could pass through lucky timing.
+- **Isolation level:** the same test passes when the database defaults to `REPEATABLE READ`.
 
 ## Alternative considered
 
@@ -39,4 +56,5 @@ Storing a balance on the tank with a "not below zero" check would be faster, and
 
 - Stock writes to one tank happen one at a time. Different tanks do not block each other.
 - Transactions that hold the lock must stay short.
+- A truck that has started loading holds its stock until the load is recorded. A load that has started cannot be cancelled.
 - The database does not enforce this rule. It relies on every stock write using the shared function.

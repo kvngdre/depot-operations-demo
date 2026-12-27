@@ -4,7 +4,7 @@ A working demo of petroleum depot operations: truck scheduling, loading, stock r
 
 **All companies, people, trucks and volumes are fictional.**
 
-> **Status:** sign-in, roles, user management (API only) and the audit log work. Orders, trucks and stock come next.
+> **Status:** sign-in, roles, the audit log, orders, truck visits and loading work. So far only sign-in and the audit log have screens; the rest is API only.
 
 ## Run it
 
@@ -78,11 +78,12 @@ The audit log and reconciliation are designed to support audits. This project do
 ## Known limitations
 
 - Volumes are not corrected for temperature.
-- One order is carried by one truck, so an order cannot exceed the largest truck's capacity.
-- Scheduling a truck does not reserve stock. Stock is checked when loading is recorded.
+- One truck visit fulfils one order in full. Splitting an order across trucks and loading part of an order are left out to keep the demo simple. An order therefore cannot exceed the largest truck's capacity.
+- Stock is reserved when loading starts, not when a truck is scheduled.
+- A load that has started cannot be cancelled.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
 - The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
-- There is no users screen. Admin manages users through the API.
+- There are no screens for users, products, tanks or trucks. Admin manages them through the API.
 - There is no password reset or change.
 - Refunds for cancelled orders are not modelled.
 
