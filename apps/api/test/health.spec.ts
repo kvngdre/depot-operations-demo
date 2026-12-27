@@ -1,0 +1,45 @@
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { Server } from 'node:http';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { DB } from '../src/db/database.module';
+import { TEST_APP_URL } from './database-urls';
+
+describe('GET /health', () => {
+  let app: INestApplication<Server> | undefined;
+
+  beforeAll(() => {
+    process.env.DATABASE_URL = TEST_APP_URL;
+  });
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
+  it('reports a reachable database and publishes OpenAPI docs', async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication<INestApplication<Server>>();
+    configureApp(app);
+    await app.init();
+
+    await request(app.getHttpServer()).get('/health').expect(200, { status: 'ok', database: 'up' });
+    const docs = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    expect(docs.body).toHaveProperty(['paths', '/health', 'get']);
+  });
+
+  it('returns 503 without internal details when the database is down', async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DB)
+      .useValue({ execute: () => Promise.reject(new Error('secret connection detail')) })
+      .compile();
+    app = module.createNestApplication<INestApplication<Server>>({ logger: false });
+    await app.init();
+
+    const response = await request(app.getHttpServer()).get('/health').expect(503);
+    expect(response.text).not.toContain('secret');
+  });
+});
