@@ -57,7 +57,7 @@ export class CatalogueController {
   }
 
   @Get('tanks')
-  @Roles('ADMIN', 'OPERATIONS')
+  @Roles('ADMIN', 'OPERATIONS', 'FINANCE')
   @ApiOkResponse({ type: [TankResponse] })
   tanks() {
     return this.catalogue.tanks();

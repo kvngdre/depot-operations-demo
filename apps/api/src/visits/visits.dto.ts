@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDate, IsInt, IsISO8601, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { MAX_LITRES } from '../common/validation';
+import { IsDate, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsInstant, MAX_LITRES } from '../common/validation';
 import { visitStatus } from '../db/schema';
 import type { VisitStatus } from '../workflow/transitions';
 
@@ -22,9 +22,7 @@ export class ScheduleVisitRequest {
   @IsUUID()
   tankId!: string;
 
-  /** A zone is required, or the server would have to guess which one was meant. */
-  @ApiProperty({ example: '2026-03-10T09:00:00+01:00', description: 'Start of a one-hour slot' })
-  @IsISO8601({ strict: true, strictSeparator: true })
+  @IsInstant('Start of a one-hour slot')
   slotStart!: string;
 }
 

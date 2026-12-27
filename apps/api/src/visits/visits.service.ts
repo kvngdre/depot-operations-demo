@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, gt, inArray, lt, type SQL } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import { RuleViolation } from '../common/api-error';
@@ -44,9 +44,6 @@ export class VisitsService {
 
   async schedule(actorId: string, request: ScheduleVisitRequest): Promise<VisitResponse> {
     const slotStart = new Date(request.slotStart);
-    if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(request.slotStart)) {
-      throw new BadRequestException('slotStart must include a time zone, such as Z or +01:00');
-    }
     if (slotStart.getTime() <= Date.now()) {
       throw new RuleViolation('SLOT_IN_PAST', 'The slot must start in the future.');
     }

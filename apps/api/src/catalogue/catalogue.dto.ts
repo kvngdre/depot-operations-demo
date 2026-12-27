@@ -90,7 +90,13 @@ export class TankResponse {
   @ApiProperty({ type: 'integer', description: 'Held for trucks that are loading now' })
   reservedLitres!: number;
 
-  @ApiProperty({ type: 'integer', description: 'Book stock minus reserved stock' })
+  @ApiProperty({
+    type: 'integer',
+    description: 'Missing according to dips that are waiting for approval',
+  })
+  shortageLitres!: number;
+
+  @ApiProperty({ type: 'integer', description: 'Book stock minus reserved and missing stock' })
   availableLitres!: number;
 }
 
