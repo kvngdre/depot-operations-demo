@@ -1,3 +1,4 @@
+import type { AuditAction, AuditEntityType } from '../../audit/audit-actions';
 import type * as s from '../schema';
 import { Random } from './random';
 
@@ -100,8 +101,8 @@ export function buildDemoData(now: Date, passwordHash: string) {
   const audit = (
     occurredAt: Date,
     actorId: string,
-    action: string,
-    [entityType, entityId]: [string, string],
+    action: AuditAction,
+    [entityType, entityId]: [AuditEntityType, string],
     before: Record<string, unknown> | null,
     after: Record<string, unknown>,
   ) => auditLog.push({ occurredAt, actorId, action, entityType, entityId, before, after });
@@ -148,7 +149,7 @@ export function buildDemoData(now: Date, passwordHash: string) {
     status: NonNullable<Order['status']>,
     at: Date,
     actorId: string,
-    action: string,
+    action: AuditAction,
   ) {
     audit(at, actorId, action, ['order', order.id], { status: order.status }, { status });
     order.status = status;
@@ -156,10 +157,28 @@ export function buildDemoData(now: Date, passwordHash: string) {
   }
 
   const STAGES = [
-    { status: 'ARRIVED', event: 'TRUCK_ARRIVED', field: 'arrivedAt', minute: -10 },
-    { status: 'LOADING', event: 'LOADING_STARTED', field: 'loadingStartedAt', minute: 0 },
-    { status: 'LOADED', event: 'LOADED', field: 'loadedAt', minute: 40 },
-    { status: 'DISPATCHED', event: 'DISPATCHED', field: 'dispatchedAt', minute: 50 },
+    {
+      status: 'ARRIVED',
+      event: 'TRUCK_ARRIVED',
+      action: 'visit.arrived',
+      field: 'arrivedAt',
+      minute: -10,
+    },
+    {
+      status: 'LOADING',
+      event: 'LOADING_STARTED',
+      action: 'visit.loading',
+      field: 'loadingStartedAt',
+      minute: 0,
+    },
+    { status: 'LOADED', event: 'LOADED', action: 'visit.loaded', field: 'loadedAt', minute: 40 },
+    {
+      status: 'DISPATCHED',
+      event: 'DISPATCHED',
+      action: 'visit.dispatched',
+      field: 'dispatchedAt',
+      minute: 50,
+    },
   ] as const;
 
   /** Books a truck for a new order, then moves the visit forward until it reaches `target`. */
@@ -196,7 +215,7 @@ export function buildDemoData(now: Date, passwordHash: string) {
     });
     if (target === 'SCHEDULED') return;
 
-    for (const { status, event, field, minute } of STAGES) {
+    for (const { status, event, action, field, minute } of STAGES) {
       const at = plus(slotStart, minute * MINUTE);
       const before = { status: row.status };
       Object.assign(row, { status, [field]: at, updatedAt: at });
@@ -214,12 +233,11 @@ export function buildDemoData(now: Date, passwordHash: string) {
           recordedBy: operations.id,
           occurredAt: at,
         });
-        audit(at, operations.id, 'visit.loaded', ['truck_visit', row.id], before, {
+        audit(at, operations.id, action, ['truck_visit', row.id], before, {
           status,
           loadedLitres,
         });
       } else {
-        const action = `visit.${status.toLowerCase()}`;
         audit(at, operations.id, action, ['truck_visit', row.id], before, { status });
       }
       if (status === 'DISPATCHED') {
@@ -342,7 +360,7 @@ export function buildDemoData(now: Date, passwordHash: string) {
       closedBy: reviewed ? admin.id : null,
     };
     reconciliations.push(reconciliation);
-    const entity: [string, string] = ['reconciliation', reconciliation.id];
+    const entity: [AuditEntityType, string] = ['reconciliation', reconciliation.id];
     audit(dippedAt, operations.id, 'tank.dipped', entity, null, {
       measuredLitres,
       varianceLitres,
@@ -437,12 +455,12 @@ export function buildDemoData(now: Date, passwordHash: string) {
     previous.set(row.tankId, row.throughMovementId);
   }
   for (const [i, movement] of movements.entries()) {
-    const entity: [string, string] = ['stock_movement', String(i + 1)];
+    const entity: [AuditEntityType, string] = ['stock_movement', String(i + 1)];
     const { type, litres, tankId } = movement;
     audit(movement.occurredAt, movement.recordedBy, 'stock.moved', entity, null, {
       type,
       litres,
-      tankId,
+      tank: tanks.find((tank) => tank.id === tankId)!.code,
     });
   }
   auditLog.sort(byTime);

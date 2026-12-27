@@ -6,6 +6,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { sql } from 'drizzle-orm';
+import { Public } from '../auth/access.decorators';
 import type { Database } from '../db/client';
 import { DB } from '../db/database.module';
 
@@ -25,6 +26,7 @@ export class HealthController {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   @Get()
+  @Public()
   @ApiOkResponse({ type: HealthResponse })
   @ApiServiceUnavailableResponse({ description: 'The database cannot be reached' })
   async check(): Promise<HealthResponse> {
