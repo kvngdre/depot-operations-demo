@@ -4,7 +4,7 @@ import { DemoNotice } from '@/components/demo-notice';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Depot Operations Demo',
+  title: { default: 'Depot Operations Demo', template: '%s | Depot Operations Demo' },
   description: 'A portfolio demo of petroleum depot operations, using fictional data.',
 };
 
