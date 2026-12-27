@@ -51,6 +51,8 @@ services:
       DEMO_MODE: 'true'
       # Local http:// only. A deployed system must leave this on.
       COOKIE_SECURE: 'false'
+      # Private network ranges, so the API believes the visitor address the web app passes on.
+      TRUSTED_PROXIES: 'loopback, uniquelocal'
     ports: ['127.0.0.1:3001:3001']
     depends_on:
       seed: { condition: service_completed_successfully }

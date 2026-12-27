@@ -21,6 +21,13 @@ export class ApiEnv {
   /** On unless switched off, so forgetting to set it cannot weaken a deployed system. */
   @IsIn(['true', 'false'], { message: 'COOKIE_SECURE must be "true" or "false"' })
   COOKIE_SECURE: string = 'true';
+
+  /**
+   * Whose `X-Forwarded-For` header to believe, as an Express "trust proxy" list of addresses or
+   * ranges. Empty trusts nobody, because any caller can send that header.
+   */
+  @IsString()
+  TRUSTED_PROXIES: string = '';
 }
 
 /** Settings for the migration command, which creates the restricted role from DATABASE_URL. */

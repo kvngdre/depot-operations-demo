@@ -1,9 +1,15 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { SESSION_COOKIE } from './auth/session-cookie';
+import { securityHeaders } from './common/security-headers';
+import { ApiEnv } from './config/env';
 
 /** Shared by the server and the integration tests, so both run the same configuration. */
-export function configureApp(app: INestApplication): void {
+export function configureApp(app: NestExpressApplication): void {
+  app.disable('x-powered-by');
+  app.set('trust proxy', app.get(ApiEnv).TRUSTED_PROXIES || false);
+  app.use(securityHeaders);
   // Unknown fields are rejected rather than silently ignored.
   app.useGlobalPipes(
     new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }),

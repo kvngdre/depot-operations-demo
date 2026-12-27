@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import request from 'supertest';
@@ -25,13 +25,14 @@ export async function startApi({ env, customise = (builder) => builder }: Option
     PORT: 0,
     DEMO_MODE: 'true',
     COOKIE_SECURE: 'true',
+    TRUSTED_PROXIES: '',
     ...env,
   };
   const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ApiEnv)
     .useValue(settings);
   const module = await customise(builder).compile();
-  const app = module.createNestApplication<INestApplication<Server>>({ logger: false });
+  const app = module.createNestApplication<NestExpressApplication<Server>>({ logger: false });
   configureApp(app);
   await app.init();
   const http = () => request(app.getHttpServer());
