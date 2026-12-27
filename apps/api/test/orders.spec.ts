@@ -163,21 +163,66 @@ describe('orders', () => {
     await approve().expect(409);
   });
 
-  it('creates one order however often the same form is sent', async () => {
-    const body = { productId: depot.productId, volumeLitres: 7_000, requestId: randomUUID() };
-    const send = (extra = {}) => depot.post('CUSTOMER', '/orders', { ...body, ...extra });
-    const responses = await Promise.all([send(), send(), send()]);
-    responses.push(await send());
-    const ids = responses.map((response) => (response.body as OrderDetail).id);
-    expect(responses.map((response) => response.status)).toEqual([201, 201, 201, 201]);
-    expect(new Set(ids).size).toBe(1);
-    expect(await depot.audit(ids[0]!)).toHaveLength(1);
+  describe('the one-time ID on an order form', () => {
+    const form = () => ({
+      productId: depot.productId,
+      volumeLitres: 7_000,
+      requestId: randomUUID(),
+    });
+    const send = async (cookie: string, body: object) => {
+      const response = await as(cookie).post('/orders', body);
+      return {
+        status: response.status,
+        code: codeOf(response),
+        order: response.body as OrderDetail,
+      };
+    };
 
-    const changed = await send({ volumeLitres: 8_000 }).expect(409);
-    expect(codeOf(changed)).toBe('ALREADY_PLACED');
-    // Another company using the same value gets its own order, and learns nothing.
-    const other = await as(stranger).post('/orders', body).expect(201);
-    expect((other.body as OrderDetail).customer.id).toBe(otherCompany);
+    it('returns the original order for the same ID and details, even when sent at once', async () => {
+      const body = form();
+      const customer = depot.cookies.CUSTOMER;
+      const sent = await Promise.all([1, 2, 3].map(() => send(customer, body)));
+      sent.push(await send(customer, body));
+      expect(sent.map(({ status }) => status)).toEqual([201, 201, 201, 201]);
+      const original = sent[0]!.order.id;
+      expect(sent.map(({ order }) => order.id)).toEqual(Array(4).fill(original));
+      expect(await depot.db.$count(orders, eq(orders.requestId, body.requestId))).toBe(1);
+      expect(await depot.audit(original)).toHaveLength(1);
+    });
+
+    it('refuses the same ID with a different volume or product, and keeps the original', async () => {
+      const body = form();
+      const { order } = await send(depot.cookies.CUSTOMER, body);
+      const products = await depot.get('CUSTOMER', '/products').expect(200);
+      const other = (products.body as { id: string; active: boolean }[]).find(
+        (product) => product.active && product.id !== body.productId,
+      )!;
+      for (const change of [{ volumeLitres: 8_000 }, { productId: other.id }]) {
+        const refused = await send(depot.cookies.CUSTOMER, { ...body, ...change });
+        expect([refused.status, refused.code]).toEqual([409, 'ALREADY_PLACED']);
+      }
+      expect(await depot.db.$count(orders, eq(orders.requestId, body.requestId))).toBe(1);
+      expect(await depot.orderRow(order.id)).toMatchObject({
+        volumeLitres: 7_000,
+        productId: body.productId,
+      });
+    });
+
+    it('belongs to the company: a colleague gets the original order', async () => {
+      const body = form();
+      const { order } = await send(depot.cookies.CUSTOMER, body);
+      expect((await send(colleague, body)).order.id).toBe(order.id);
+    });
+
+    it('belongs to the company: another company gets its own order and learns nothing', async () => {
+      const body = form();
+      const { order } = await send(depot.cookies.CUSTOMER, body);
+      // Different details would be refused if the ID were shared between companies.
+      const theirs = await send(stranger, { ...body, volumeLitres: 8_000 });
+      expect(theirs.status).toBe(201);
+      expect(theirs.order.id).not.toBe(order.id);
+      expect(theirs.order.customer.id).toBe(otherCompany);
+    });
   });
 
   describe('simultaneous requests for one order', () => {
