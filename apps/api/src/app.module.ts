@@ -4,10 +4,20 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
 import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
+import { OrdersModule } from './orders/orders.module';
 import { UsersModule } from './users/users.module';
+import { VisitsModule } from './visits/visits.module';
 
 @Module({
-  imports: [DatabaseModule, AuthModule, AuditModule, UsersModule, CatalogueModule],
+  imports: [
+    DatabaseModule,
+    AuthModule,
+    AuditModule,
+    UsersModule,
+    CatalogueModule,
+    OrdersModule,
+    VisitsModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
