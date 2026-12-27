@@ -1,0 +1,77 @@
+# Local use only. The passwords below are public, so never reuse this file for a deployed system.
+name: depot-demo
+
+x-api: &api
+  image: depot-demo-api
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: depot_owner
+      POSTGRES_PASSWORD: depot_owner_local
+      POSTGRES_DB: depot
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['db-data:/var/lib/postgresql/data']
+    healthcheck:
+      # Checked over TCP: the image's first-run setup server only listens on a local socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'depot_owner', '-d', 'depot']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *api
+    command: ['node', 'dist/db/migrate.cli.js']
+    environment:
+      DATABASE_URL: postgres://depot_app:depot_app_local@db:5432/depot
+      MIGRATION_DATABASE_URL: postgres://depot_owner:depot_owner_local@db:5432/depot
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    <<: *api
+    command: ['node', 'dist/db/seed/seed.cli.js', '--if-empty']
+    environment:
+      MIGRATION_DATABASE_URL: postgres://depot_owner:depot_owner_local@db:5432/depot
+      DEMO_MODE: 'true'
+      DEMO_PASSWORD: depot-demo
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    <<: *api
+    environment:
+      # Only the restricted role. The owner password never reaches the running API.
+      DATABASE_URL: postgres://depot_app:depot_app_local@db:5432/depot
+      PORT: '3001'
+    ports: ['127.0.0.1:3001:3001']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/health']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  web:
+    image: depot-demo-web
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:3001
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000/']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  db-data:
