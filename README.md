@@ -1,0 +1,81 @@
+# Depot Operations Demo
+
+A working demo of petroleum depot operations: truck scheduling, loading, stock reconciliation, role-based access and an audit log.
+
+**All companies, people, trucks and volumes are fictional.**
+
+> **Status:** the foundation is in place: database, demo data, API and web shells, Docker and CI. Sign-in, workflows and screens come next.
+
+## Run it
+
+You need Docker.
+
+```bash
+docker compose up
+```
+
+| Address                      | What it is        |
+| ---------------------------- | ----------------- |
+| http://localhost:3000        | Web app           |
+| http://localhost:3001/docs   | API documentation |
+| http://localhost:3001/health | Health check      |
+
+No `.env` file is needed. The passwords in `docker-compose.yml` are for local use only.
+
+## Develop
+
+You need Node 24.9 or later, pnpm 10 and Docker.
+
+```bash
+pnpm install
+cp .env.example .env
+docker compose up -d db
+pnpm db:migrate
+pnpm demo:reset
+```
+
+Then start each app in its own terminal:
+
+```bash
+pnpm --filter api dev
+```
+
+```bash
+pnpm --filter web dev
+```
+
+| Command                         | What it does                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pnpm test`                     | Runs unit and integration tests. Needs the `db` service, and uses a separate `depot_test` database. |
+| `pnpm lint`, `pnpm typecheck`   | Static checks                                                                                       |
+| `pnpm demo:reset`               | Deletes everything and reloads the demo data. Refuses to run unless `DEMO_MODE=true`.               |
+| `pnpm --filter api db:generate` | Creates a migration after a schema change                                                           |
+
+## Structure
+
+| Path              | Contents                             |
+| ----------------- | ------------------------------------ |
+| `apps/api`        | NestJS API                           |
+| `apps/api/src/db` | Schema, migrations and demo data     |
+| `apps/web`        | Next.js web app                      |
+| `docs/adr`        | Records of the main design decisions |
+
+## Design decisions
+
+- [0001: Modular monolith](docs/adr/0001-modular-monolith.md)
+- [0002: Drizzle for database access](docs/adr/0002-drizzle.md)
+- [0003: Append-only stock ledger](docs/adr/0003-append-only-ledger.md)
+- [0004: Rules enforced by the database](docs/adr/0004-database-enforced-rules.md)
+
+The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
+
+## Known limitations
+
+- Volumes are not corrected for temperature.
+- One order is carried by one truck, so an order cannot exceed the largest truck's capacity.
+- Scheduling a truck does not reserve stock. Stock is checked when loading is recorded.
+- Refunds for cancelled orders are not modelled.
+
+## Next steps
+
+Out of scope for this demo: real payments, SMS, GPS tracking, ERP integration, a native mobile app, HSE reporting and AI features.
