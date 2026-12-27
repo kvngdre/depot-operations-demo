@@ -117,7 +117,11 @@ describe('truck visits', () => {
       const early = await depot.arrived({ bayId, slotStart: inHours(48) });
       await depot.act(early.id, 'start-loading');
       const response = await depot.tryAct(booked.id, 'start-loading');
-      expect([response.status, codeOf(response)]).toEqual([409, 'BAY_OCCUPIED']);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({
+        code: 'BAY_OCCUPIED',
+        message: `${early.bay} is still in use by ${early.truck} (${early.orderReference}).`,
+      });
     });
 
     it('keeps the bay occupied while a truck overruns its slot, until it is dispatched', async () => {

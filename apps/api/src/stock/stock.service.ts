@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, ne, sql, sum } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import { RuleViolation } from '../common/api-error';
+import { litres } from '../common/litres';
 import type { ReadCommittedTransaction } from '../db/read-committed';
 import { orders, stockMovements, tanks, truckVisits } from '../db/schema';
 
@@ -31,12 +32,12 @@ export class StockService {
   async checkCanStartLoading(
     tx: ReadCommittedTransaction,
     visit: { id: string; tankId: string },
-    litres: number,
+    needed: number,
   ): Promise<void> {
     const tank = await this.lockTank(tx, visit.tankId);
     const book = await this.bookStock(tx, tank.id);
     const reserved = await this.reservedByOthers(tx, tank.id, visit.id);
-    requireStock(tank, book - reserved, litres);
+    requireStock(tank, book - reserved, needed);
   }
 
   /**
@@ -105,7 +106,7 @@ function requireStock(tank: Tank, available: number, needed: number): void {
   if (needed > available) {
     throw new RuleViolation(
       'INSUFFICIENT_STOCK',
-      `${tank.code} has ${Math.max(available, 0)} litres available, and ${needed} are needed`,
+      `${tank.code} has ${litres(Math.max(available, 0))} available; this order needs ${needed.toLocaleString('en-GB')}.`,
     );
   }
 }

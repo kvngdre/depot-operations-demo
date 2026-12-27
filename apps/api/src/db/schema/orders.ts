@@ -7,6 +7,7 @@ import {
   pgEnum,
   pgTable,
   text,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -60,6 +61,8 @@ export const orders = pgTable(
       .notNull()
       .references(() => products.id),
     volumeLitres: integer().notNull(),
+    /** Chosen by the order form, so sending one form twice cannot create two orders. */
+    requestId: uuid(),
     status: orderStatus().notNull().default('PENDING_PAYMENT'),
     placedBy: uuid()
       .notNull()
@@ -82,6 +85,7 @@ export const orders = pgTable(
       'orders_approved_before_scheduling',
       sql`${t.status} in ('PENDING_PAYMENT', 'PAID', 'CANCELLED') or (${t.approvedAt} is not null and ${t.approvedBy} is not null)`,
     ),
+    unique('orders_one_per_request').on(t.customerId, t.requestId),
     index('orders_customer_idx').on(t.customerId, t.createdAt),
     index('orders_status_idx').on(t.status),
   ],

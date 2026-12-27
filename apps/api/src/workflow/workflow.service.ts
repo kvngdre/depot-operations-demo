@@ -5,10 +5,9 @@ import { AuditService } from '../audit/audit.service';
 import type { Transaction } from '../db/client';
 import { type orderEventType, orderEvents, orders, truckVisits } from '../db/schema';
 import {
-  ORDER_TRANSITIONS,
   type OrderStatus,
-  requireTransition,
-  VISIT_TRANSITIONS,
+  requireOrderTransition,
+  requireVisitTransition,
   type VisitStatus,
 } from './transitions';
 
@@ -73,7 +72,7 @@ export class WorkflowService {
   }
 
   async moveOrder(tx: Transaction, order: Order, move: Move<OrderStatus, Order>): Promise<void> {
-    requireTransition('order', ORDER_TRANSITIONS, order.status, move.to);
+    requireOrderTransition(order.status, move.to);
     await tx
       .update(orders)
       .set({ ...move.set, status: move.to })
@@ -82,7 +81,7 @@ export class WorkflowService {
   }
 
   async moveVisit(tx: Transaction, visit: Visit, move: Move<VisitStatus, Visit>): Promise<void> {
-    requireTransition('visit', VISIT_TRANSITIONS, visit.status, move.to);
+    requireVisitTransition(visit.status, move.to);
     await tx
       .update(truckVisits)
       .set({ ...move.set, status: move.to })

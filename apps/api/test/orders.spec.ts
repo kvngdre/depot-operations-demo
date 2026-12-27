@@ -1,4 +1,5 @@
 import { asc, eq, ne } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { customers, orders, truckVisits } from '../src/db/schema';
 import type { OrderDetail, OrderPage } from '../src/orders/orders.dto';
 import { cookieOf } from './api-harness';
@@ -122,10 +123,11 @@ describe('orders', () => {
     });
   });
 
-  it('never shows a customer who the staff are', async () => {
+  it('never shows a customer who the staff are, or anything about the tank', async () => {
     const visit = await depot.loaded();
     const response = await depot.get('CUSTOMER', `/orders/${visit.orderId}`).expect(200);
-    for (const secret of [depot.ids.OPERATIONS, depot.ids.FINANCE, 'Obi', 'Femi']) {
+    const tank = visit.tank;
+    for (const secret of [depot.ids.OPERATIONS, depot.ids.FINANCE, 'Obi', 'Femi', tank]) {
       expect(response.text).not.toContain(secret);
     }
   });
@@ -159,6 +161,23 @@ describe('orders', () => {
     await pay().expect(409);
     await approve().expect(200);
     await approve().expect(409);
+  });
+
+  it('creates one order however often the same form is sent', async () => {
+    const body = { productId: depot.productId, volumeLitres: 7_000, requestId: randomUUID() };
+    const send = (extra = {}) => depot.post('CUSTOMER', '/orders', { ...body, ...extra });
+    const responses = await Promise.all([send(), send(), send()]);
+    responses.push(await send());
+    const ids = responses.map((response) => (response.body as OrderDetail).id);
+    expect(responses.map((response) => response.status)).toEqual([201, 201, 201, 201]);
+    expect(new Set(ids).size).toBe(1);
+    expect(await depot.audit(ids[0]!)).toHaveLength(1);
+
+    const changed = await send({ volumeLitres: 8_000 }).expect(409);
+    expect(codeOf(changed)).toBe('ALREADY_PLACED');
+    // Another company using the same value gets its own order, and learns nothing.
+    const other = await as(stranger).post('/orders', body).expect(201);
+    expect((other.body as OrderDetail).customer.id).toBe(otherCompany);
   });
 
   describe('simultaneous requests for one order', () => {

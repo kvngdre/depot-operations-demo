@@ -80,7 +80,7 @@ The audit log and reconciliation are designed to support audits. This project do
 - Volumes are not corrected for temperature.
 - One truck visit fulfils one order in full. Splitting an order across trucks and loading part of an order are left out to keep the demo simple. An order therefore cannot exceed the largest truck's capacity.
 - Stock is reserved when loading starts, not when a truck is scheduled.
-- A load that has started cannot be cancelled.
+- A load interrupted partway cannot be aborted or recorded as partial. Its truck keeps the bay, and its stock stays reserved, until the full volume is recorded.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
 - The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
 - There are no screens for users, products, tanks or trucks. Admin manages them through the API.

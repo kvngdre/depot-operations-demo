@@ -1,5 +1,6 @@
+import { RuleViolation } from '../common/api-error';
 import { orderStatus, visitStatus } from '../db/schema';
-import { ORDER_TRANSITIONS, requireTransition, VISIT_TRANSITIONS } from './transitions';
+import { requireOrderTransition, requireVisitTransition } from './transitions';
 
 // Written out again here, so changing a rule by accident fails a test.
 const ORDER = [
@@ -26,13 +27,21 @@ const pairs = (statuses: readonly string[]) =>
   statuses.flatMap((from) => statuses.map((to) => [from, to] as const));
 
 describe.each([
-  ['order', ORDER_TRANSITIONS, orderStatus.enumValues, ORDER],
-  ['visit', VISIT_TRANSITIONS, visitStatus.enumValues, VISIT],
-] as const)('%s status', (subject, rules, statuses, allowed) => {
+  ['order', requireOrderTransition, orderStatus.enumValues, ORDER],
+  ['visit', requireVisitTransition, visitStatus.enumValues, VISIT],
+] as const)('%s status', (_, check, statuses, allowed) => {
   it.each(pairs(statuses))('%s to %s follows the rules', (from, to) => {
-    const attempt = () =>
-      requireTransition(subject, rules as Record<string, readonly string[]>, from, to);
+    const attempt = () => (check as (from: string, to: string) => void)(from, to);
     if (allowed.includes(`${from}>${to}`)) expect(attempt).not.toThrow();
-    else expect(attempt).toThrow(`This ${subject} is ${from} and cannot be ${to}`);
+    else expect(attempt).toThrow(RuleViolation);
   });
+});
+
+it('explains a refusal in plain words', () => {
+  expect(() => requireOrderTransition('PENDING_PAYMENT', 'APPROVED')).toThrow(
+    'This order is still waiting for payment, so it cannot be approved.',
+  );
+  expect(() => requireVisitTransition('LOADING', 'CANCELLED')).toThrow(
+    'The truck is already loading, so this can no longer be cancelled.',
+  );
 });

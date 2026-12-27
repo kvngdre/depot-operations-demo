@@ -660,6 +660,11 @@ export interface components {
             productId: string;
             /** @description Whole litres */
             volumeLitres: number;
+            /**
+             * Format: uuid
+             * @description Chosen by the caller. Sending the same one again returns the first order.
+             */
+            requestId?: string;
         };
         VisitResponse: {
             /** Format: uuid */

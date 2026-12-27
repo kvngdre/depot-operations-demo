@@ -2410,6 +2410,11 @@
             "type": "integer",
             "minimum": 1,
             "description": "Whole litres"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chosen by the caller. Sending the same one again returns the first order."
           }
         },
         "required": [

@@ -1,8 +1,9 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, lt, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt, type SQL } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import { RuleViolation } from '../common/api-error';
 import { explainConstraints } from '../common/constraint-errors';
+import { litres } from '../common/litres';
 import type { Database } from '../db/client';
 import { DB } from '../db/database.module';
 import { type ReadCommittedTransaction, readCommitted } from '../db/read-committed';
@@ -15,9 +16,15 @@ export const SLOT_MS = 60 * 60_000;
 const MAX_LISTED = 500;
 
 const CONFLICTS: Parameters<typeof explainConstraints>[0] = {
-  truck_visits_bay_no_overlap: ['BAY_TAKEN', 'Another truck has this bay at that time'],
-  truck_visits_truck_no_overlap: ['TRUCK_TAKEN', 'This truck has another visit at that time'],
-  truck_visits_one_loading_per_bay: ['BAY_OCCUPIED', 'Another truck is still in this bay'],
+  truck_visits_bay_no_overlap: [
+    'BAY_TAKEN',
+    'This bay is already booked at that time. Choose another bay or time.',
+  ],
+  truck_visits_truck_no_overlap: [
+    'TRUCK_TAKEN',
+    'This truck is already booked at that time. Choose another truck or time.',
+  ],
+  truck_visits_one_loading_per_bay: ['BAY_OCCUPIED', 'Another truck is still in this bay.'],
 };
 
 @Injectable()
@@ -41,7 +48,7 @@ export class VisitsService {
       throw new BadRequestException('slotStart must include a time zone, such as Z or +01:00');
     }
     if (slotStart.getTime() <= Date.now()) {
-      throw new RuleViolation('SLOT_IN_PAST', 'The slot must start in the future');
+      throw new RuleViolation('SLOT_IN_PAST', 'The slot must start in the future.');
     }
 
     const id = await this.run(async (tx) => {
@@ -60,11 +67,11 @@ export class VisitsService {
         .for('no key update');
       const [tank] = await tx.select().from(tanks).where(eq(tanks.id, request.tankId)).for('share');
 
-      if (!truck?.active) throw new RuleViolation('TRUCK_UNAVAILABLE', 'This truck is not in use');
-      if (!bay?.active) throw new RuleViolation('BAY_UNAVAILABLE', 'This bay is not in use');
-      if (!tank?.active) throw new RuleViolation('TANK_UNAVAILABLE', 'This tank is not in use');
+      if (!truck?.active) throw new RuleViolation('TRUCK_UNAVAILABLE', 'This truck is not in use.');
+      if (!bay?.active) throw new RuleViolation('BAY_UNAVAILABLE', 'This bay is not in use.');
+      if (!tank?.active) throw new RuleViolation('TANK_UNAVAILABLE', 'This tank is not in use.');
       if (tank.productId !== order.productId) {
-        throw new RuleViolation('WRONG_PRODUCT', 'This tank holds a different product');
+        throw new RuleViolation('WRONG_PRODUCT', 'This tank holds a different product.');
       }
       requireCapacity(truck, order);
 
@@ -127,6 +134,7 @@ export class VisitsService {
     return this.change(id, async (tx, { order, visit }) => {
       // Locks the tank until this transaction ends, so the reservation below is seen by the next.
       if (visit.status === 'ARRIVED') {
+        await this.requireFreeBay(tx, visit);
         await this.stock.checkCanStartLoading(tx, visit, order.volumeLitres);
       }
       await this.workflow.moveVisit(tx, visit, {
@@ -152,7 +160,7 @@ export class VisitsService {
       if (loadedLitres !== order.volumeLitres) {
         throw new RuleViolation(
           'VOLUME_MISMATCH',
-          `The loaded volume must equal the ordered ${order.volumeLitres} litres`,
+          `The loaded volume must equal the ordered ${litres(order.volumeLitres)}.`,
         );
       }
       const [truck] = await tx.select().from(trucks).where(eq(trucks.id, visit.truckId));
@@ -203,6 +211,24 @@ export class VisitsService {
         action: 'order.unscheduled',
       });
     });
+  }
+
+  /**
+   * Names the truck in the way. The unique index still decides: it also catches a truck that takes
+   * the bay after this check.
+   */
+  private async requireFreeBay(tx: ReadCommittedTransaction, { bayId }: Visit): Promise<void> {
+    const [occupant] = await tx
+      .select({ bay: bays.code, truck: trucks.registration, order: orders.reference })
+      .from(truckVisits)
+      .innerJoin(bays, eq(bays.id, truckVisits.bayId))
+      .innerJoin(trucks, eq(trucks.id, truckVisits.truckId))
+      .innerJoin(orders, eq(orders.id, truckVisits.orderId))
+      .where(and(eq(truckVisits.bayId, bayId), inArray(truckVisits.status, ['LOADING', 'LOADED'])));
+    if (occupant) {
+      const { bay, truck, order } = occupant;
+      throw new RuleViolation('BAY_OCCUPIED', `${bay} is still in use by ${truck} (${order}).`);
+    }
   }
 
   private async change(
@@ -256,7 +282,7 @@ function requireCapacity(truck: { registration: string; capacityLitres: number }
   if (order.volumeLitres > truck.capacityLitres) {
     throw new RuleViolation(
       'TRUCK_TOO_SMALL',
-      `${truck.registration} holds ${truck.capacityLitres} litres, and the order is ${order.volumeLitres}`,
+      `${truck.registration} holds ${litres(truck.capacityLitres)}; this order needs ${order.volumeLitres.toLocaleString('en-GB')}.`,
     );
   }
 }

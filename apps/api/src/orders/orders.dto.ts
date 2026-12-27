@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { MAX_LITRES } from '../common/validation';
+import { MAX_LITRES, MayBeOmitted } from '../common/validation';
 import { orderEventType, orderStatus, visitStatus } from '../db/schema';
 import type { OrderStatus, VisitStatus } from '../workflow/transitions';
 
@@ -16,6 +16,14 @@ export class PlaceOrderRequest {
   @Min(1)
   @Max(MAX_LITRES)
   volumeLitres!: number;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Chosen by the caller. Sending the same one again returns the first order.',
+  })
+  @MayBeOmitted()
+  @IsUUID()
+  requestId?: string;
 }
 
 export class OrdersQuery {

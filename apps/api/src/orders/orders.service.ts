@@ -3,6 +3,7 @@ import { and, asc, desc, eq, lt, max, ne } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service';
 import type { CurrentUserData } from '../auth/auth.types';
 import { RuleViolation } from '../common/api-error';
+import { litres as formatLitres } from '../common/litres';
 import type { Database, Transaction } from '../db/client';
 import { DB } from '../db/database.module';
 import { readCommitted } from '../db/read-committed';
@@ -102,33 +103,36 @@ export class OrdersService {
   async place(user: CurrentUserData, request: PlaceOrderRequest): Promise<OrderDetail> {
     const customerId = companyLimit(user);
     if (!customerId) throw new Error('Only customers place orders');
-    const { productId, volumeLitres } = request;
+    const { productId, volumeLitres, requestId } = request;
 
-    const id = await this.db.transaction(async (tx) => {
+    const id = await readCommitted(this.db, async (tx) => {
       const [product] = await tx.select().from(products).where(eq(products.id, productId));
       if (!product?.active) {
-        throw new RuleViolation('PRODUCT_UNAVAILABLE', 'This product is not available');
+        throw new RuleViolation('PRODUCT_UNAVAILABLE', 'This product is not available.');
       }
       await this.requireTruckFor(tx, volumeLitres);
 
       const [order] = await tx
         .insert(orders)
-        .values({ customerId, productId, volumeLitres, placedBy: user.id })
+        .values({ customerId, productId, volumeLitres, requestId, placedBy: user.id })
+        // If the same form is being sent twice at once, this waits for the first to finish.
+        .onConflictDoNothing({ target: [orders.customerId, orders.requestId] })
         .returning();
+      if (!order) return this.alreadyPlaced(tx, customerId, request);
       await this.audit.record(tx, {
         actorId: user.id,
         action: 'order.placed',
         entityType: 'order',
-        entityId: order!.id,
+        entityId: order.id,
         after: {
-          reference: order!.reference,
-          status: order!.status,
+          reference: order.reference,
+          status: order.status,
           product: product.code,
           volumeLitres,
         },
       });
-      await tx.insert(orderEvents).values({ orderId: order!.id, type: 'PLACED' });
-      return order!.id;
+      await tx.insert(orderEvents).values({ orderId: order.id, type: 'PLACED' });
+      return order.id;
     });
     return this.get(user, id);
   }
@@ -191,6 +195,25 @@ export class OrdersService {
     return this.get(user, id);
   }
 
+  /** The order this form already created, so sending it again is harmless. */
+  private async alreadyPlaced(
+    tx: Transaction,
+    customerId: string,
+    request: PlaceOrderRequest,
+  ): Promise<string> {
+    const [order] = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.customerId, customerId), eq(orders.requestId, request.requestId!)));
+    if (order!.productId !== request.productId || order!.volumeLitres !== request.volumeLitres) {
+      throw new RuleViolation(
+        'ALREADY_PLACED',
+        `This form already placed ${order!.reference}. To place another order, open a new form.`,
+      );
+    }
+    return order!.id;
+  }
+
   /** One truck carries one order, so an order no truck can carry could never be delivered. */
   private async requireTruckFor(tx: Transaction, litres: number): Promise<void> {
     const [largest] = await tx
@@ -199,7 +222,10 @@ export class OrdersService {
       .where(eq(trucks.active, true));
     const limit = largest?.litres ?? 0;
     if (litres > limit) {
-      throw new RuleViolation('ORDER_TOO_LARGE', `One order can be at most ${limit} litres`);
+      throw new RuleViolation(
+        'ORDER_TOO_LARGE',
+        `One order can be at most ${formatLitres(limit)}, the size of our largest truck.`,
+      );
     }
   }
 }

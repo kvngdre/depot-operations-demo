@@ -127,7 +127,7 @@ export class CatalogueService {
         if (!change) return;
         const { capacityLitres, active } = change.after;
         if (capacityLitres !== undefined && (await this.stock.bookStock(tx, id)) > capacityLitres) {
-          throw new RuleViolation('CAPACITY_BELOW_STOCK', 'The tank holds more than that now');
+          throw new RuleViolation('CAPACITY_BELOW_STOCK', 'The tank holds more than that now.');
         }
         if (active === false) await this.requireUnused(tx, eq(truckVisits.tankId, id), 'tank');
         await tx.update(tanks).set(change.after).where(eq(tanks.id, id));
@@ -187,7 +187,7 @@ export class CatalogueService {
       .from(truckVisits)
       .where(and(uses, notInArray(truckVisits.status, ['DISPATCHED', 'CANCELLED'])))
       .limit(1);
-    if (visit) throw new RuleViolation('IN_USE', `This ${name} has a visit that is not finished`);
+    if (visit) throw new RuleViolation('IN_USE', `This ${name} has a visit that is not finished.`);
   }
 
   private write<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {

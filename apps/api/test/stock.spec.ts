@@ -56,6 +56,15 @@ describe('stock and loading', () => {
       expect(await depot.stock(tank.id)).toBe(0);
     });
 
+    it('says how much is available and how much is needed', async () => {
+      const tank = await depot.tank(12_000);
+      const visit = await depot.arrived({ tankId: tank.id });
+      const response = await depot.tryAct(visit.id, 'start-loading').expect(409);
+      expect(response.body).toMatchObject({
+        message: `${tank.code} has 12,000 litres available; this order needs 40,000.`,
+      });
+    });
+
     it('counts a load once: as a reservation while loading, then as a movement', async () => {
       const tank = await depot.tank(LOAD * 2);
       const [first, second] = await twoArrived(tank.id);
