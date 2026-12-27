@@ -71,6 +71,8 @@ pnpm --filter web dev
 - [0005: Server-side sessions and role checks](docs/adr/0005-sessions-and-roles.md)
 - [0006: Locking a tank before changing its stock](docs/adr/0006-tank-locking.md)
 
+See also the [deployment checklist](docs/deployment-checklist.md).
+
 The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
 
 ## Known limitations
