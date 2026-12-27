@@ -14,6 +14,9 @@ import {
 import { NormaliseEmail } from '../auth/auth.dto';
 import { userRole } from '../db/schema';
 
+/** Names are shown to other people, so they are kept short enough not to flood a page. */
+export const MAX_NAME_LENGTH = 60;
+
 type Role = (typeof userRole.enumValues)[number];
 
 const Trim = () =>
@@ -54,11 +57,11 @@ export class CreateUserRequest {
   @MaxLength(254)
   email!: string;
 
-  @ApiProperty()
+  @ApiProperty({ maxLength: MAX_NAME_LENGTH })
   @Trim()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(MAX_NAME_LENGTH)
   name!: string;
 
   @ApiProperty({ minLength: 12 })
@@ -78,12 +81,12 @@ export class CreateUserRequest {
 }
 
 export class UpdateUserRequest {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: MAX_NAME_LENGTH })
   @MayBeOmitted()
   @Trim()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(MAX_NAME_LENGTH)
   name?: string;
 
   @ApiPropertyOptional({ enum: userRole.enumValues, enumName: 'UserRole' })

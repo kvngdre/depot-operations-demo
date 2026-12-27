@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm';
 import { AuditService } from '../src/audit/audit.service';
 import { createDatabase } from '../src/db/client';
 import { auditLog, customers, users } from '../src/db/schema';
-import type { UserResponse } from '../src/users/users.dto';
+import { MAX_NAME_LENGTH, type UserResponse } from '../src/users/users.dto';
 import { type Api, cookieOf, DEMO_PASSWORD, resetTestData, startApi } from './api-harness';
 import { TEST_OWNER_URL } from './database-urls';
 
@@ -117,11 +117,41 @@ describe('managing users', () => {
     expect(names).not.toContain('X');
   });
 
-  it('protects shared demo accounts, including the Admin account in use', async () => {
-    for (const email of ['admin@demo.example', 'customer@demo.example']) {
-      const response = await patch(await actor(email), { active: false }).expect(409);
-      expect(response.body).toMatchObject({ code: 'DEMO_ACCOUNT' });
-    }
+  describe.each(['admin', 'operations', 'finance', 'customer'])('the shared %s account', (name) => {
+    const email = `${name}@demo.example`;
+    const row = async () => (await db.select().from(users).where(eq(users.email, email)))[0]!;
+
+    it('cannot be changed, even by an Admin who is not a demo account', async () => {
+      const before = await row();
+      const other = await create({ role: 'ADMIN' });
+      for (const cookie of [admin, await signIn(other.email)]) {
+        const newRole = before.role === 'FINANCE' ? 'OPERATIONS' : 'FINANCE';
+        for (const change of [{ active: false }, { role: newRole }, { name: 'Changed' }]) {
+          const response = await patch(before.id, change, cookie).expect(409);
+          expect(response.body).toMatchObject({ code: 'DEMO_ACCOUNT' });
+        }
+        // No user's email or password can be changed yet. If that is ever added, demo accounts
+        // must still refuse it, so this checks for refusal and not for one particular reason.
+        for (const change of [{ email: 'x@demo.example' }, { password: PASSWORD }]) {
+          const { status } = await patch(before.id, change, cookie);
+          expect([400, 409]).toContain(status);
+        }
+      }
+
+      expect(await row()).toEqual(before);
+      expect(await history(before.id)).toEqual([]);
+      await api.http().post('/auth/login').send({ email, password: DEMO_PASSWORD }).expect(204);
+    });
+  });
+
+  it('limits the length of names, and stores markup as ordinary text', async () => {
+    const name = '<img src=x onerror=alert(1)>';
+    const user = await create({ role: 'FINANCE', name });
+    expect(user.name).toBe(name);
+    const longest = 'x'.repeat(MAX_NAME_LENGTH);
+    await patch(user.id, { name: longest }).expect(200);
+    await patch(user.id, { name: `${longest}x` }).expect(400);
+    await post({ email: 'long@demo.example', role: 'FINANCE', name: `${longest}x` }).expect(400);
   });
 
   it('accepts only reserved demo emails in demo mode', async () => {

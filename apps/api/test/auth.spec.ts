@@ -82,11 +82,14 @@ describe('signing in and out', () => {
     });
 
     it('counts visitors separately behind a trusted proxy, using the address the proxy added', async () => {
-      const proxied = await startApi({ env: { TRUSTED_PROXIES: 'loopback' } });
+      const proxied = await startApi({ env: { TRUSTED_PROXIES: 'loopback, uniquelocal' } });
       for (let i = 0; i < MAX_PER_ADDRESS; i++) {
-        // The first address is whatever the visitor claimed. The last is what the proxy saw.
-        await demoLogin(proxied, `198.51.100.${i}, 203.0.113.5`).expect(204);
+        // The visitor sends the first address, and the proxy adds the one it really saw. Forged
+        // private addresses are included, because those look like our own trusted servers.
+        const forged = i % 2 ? `198.51.100.${i}` : `10.0.0.${i}`;
+        await demoLogin(proxied, `${forged}, 203.0.113.5`).expect(204);
       }
+      await demoLogin(proxied, '10.0.0.99, 203.0.113.5').expect(429);
       await demoLogin(proxied, '203.0.113.5').expect(429);
       await demoLogin(proxied, '203.0.113.6').expect(204);
       await proxied.stop();

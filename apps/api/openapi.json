@@ -672,7 +672,8 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 60
           },
           "password": {
             "type": "string",
@@ -718,7 +719,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 60
           },
           "role": {
             "allOf": [
