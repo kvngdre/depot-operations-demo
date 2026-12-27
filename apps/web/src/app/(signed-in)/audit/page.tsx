@@ -157,15 +157,15 @@ function Changes({ before, after }: Pick<AuditEntry, 'before' | 'after'>) {
       {fields.map((field) => (
         <div key={field} className="flex flex-wrap gap-x-2">
           <dt className="text-slate-600">{humanise(field)}:</dt>
-          <dd className="min-w-0 break-words">
+          <dd className="min-w-0">
             {before && field in before && (
               <>
-                <span className="text-slate-600">{show(before[field])}</span>
+                <span className="text-slate-600">{show(field, before[field])}</span>
                 <span aria-hidden="true"> → </span>
                 <span className="sr-only"> changed to </span>
               </>
             )}
-            <span className="font-medium">{show(after?.[field])}</span>
+            <span className="font-medium">{show(field, after?.[field])}</span>
           </dd>
         </div>
       ))}
@@ -181,12 +181,15 @@ function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
-function show(value: unknown): string {
+/** Only these hold fixed codes. Anything else may be typed by a person, so it is shown exactly. */
+const CODE_FIELDS = ['status', 'role', 'type'];
+
+function show(field: string, value: unknown): string {
   if (value === null || value === undefined) return 'none';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (typeof value === 'number') return value.toLocaleString('en-GB');
   if (typeof value !== 'string') return JSON.stringify(value);
-  return /^[A-Z]+(_[A-Z]+)*$/.test(value) ? humanise(value) : value;
+  return CODE_FIELDS.includes(field) ? humanise(value) : value;
 }
 
 const shortId = (id: string) => (id.length > 12 ? id.slice(0, 8) : `#${id}`);

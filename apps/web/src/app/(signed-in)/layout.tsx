@@ -34,7 +34,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
               {user.name} <span className="text-slate-600">({humanise(user.role)})</span>
             </span>
             <form action={signOut}>
-              <button className="min-h-11 rounded-md px-3 font-medium text-sky-800 hover:bg-slate-100">
+              <button className="min-h-11 whitespace-nowrap rounded-md px-3 font-medium text-sky-800 hover:bg-slate-100">
                 Sign out
               </button>
             </form>
