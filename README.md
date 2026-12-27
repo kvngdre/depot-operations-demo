@@ -80,6 +80,7 @@ The audit log and reconciliation are designed to support audits. This project do
 - Scheduling a truck does not reserve stock. Stock is checked when loading is recorded.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
 - The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
+- There is no users screen. Admin manages users through the API.
 - There is no password reset or change.
 - Refunds for cancelled orders are not modelled.
 

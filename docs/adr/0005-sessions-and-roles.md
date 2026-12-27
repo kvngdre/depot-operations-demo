@@ -28,6 +28,6 @@ The API must know who is calling and what they may do. When an Admin disables a 
 - Each request costs one extra indexed query.
 - Passwords are hashed with Argon2id. Someone could use the email limit to block another person's password sign-in, but one-click demo sign-in is not affected.
 - Shared demo accounts cannot be changed, because their logins are public.
-- A visitor using the demo Admin account can still create users. Demo mode accepts only `@demo.example` emails, so no real address is shown to other visitors. Names are still free text. Resetting the demo data removes both.
+- A visitor using the demo Admin account can still create users. Demo mode accepts only `@demo.example` emails, so no real address is shown to other visitors. Names are free text of up to 60 characters, always shown as plain text. Resetting the demo data removes both.
 - People sharing one internet address also share its limit of 30 sign-ins.
 - The deployment must put a proxy that sets `X-Forwarded-For` in front of Next.js. Otherwise visitors can forge their address.
