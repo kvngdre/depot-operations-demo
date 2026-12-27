@@ -65,6 +65,7 @@ test('an order goes from a customer’s phone to dispatch', async ({ browser }) 
     .toISOString()
     .slice(0, 10);
   await operations.getByLabel('Date (Lagos)').fill(day);
+  await said(operations, /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2} \d{4}$/);
   await operations.getByLabel(/^Start time/).fill('09:00');
   await operations.getByLabel('Bay').selectOption('Bay 3');
   await operations.getByLabel(/^Truck/).selectOption({ index: 1 });

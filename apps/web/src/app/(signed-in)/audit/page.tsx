@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DateField } from '@/components/date-field';
 import { Notice } from '@/components/notice';
 import { callApi, getJson, requireUser } from '@/lib/api';
 import type { AuditEntry, AuditPage, UserResponse } from '@/lib/api-types';
@@ -113,14 +114,8 @@ function FilterForm(props: { filters: Filters; users: UserResponse[]; filtered: 
           ))}
         </select>
       </label>
-      <label>
-        From
-        <input type="date" name="from" defaultValue={filters.from} className="field mt-1" />
-      </label>
-      <label>
-        To
-        <input type="date" name="to" defaultValue={filters.to} className="field mt-1" />
-      </label>
+      <DateField name="from" label="From" defaultValue={filters.from} />
+      <DateField name="to" label="To" defaultValue={filters.to} />
       <div className="col-span-2 flex flex-wrap gap-3 lg:col-span-5">
         <button className="button-primary">Apply filters</button>
         {filtered && (

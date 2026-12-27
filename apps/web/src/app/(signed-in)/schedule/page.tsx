@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { type CSSProperties, Suspense } from 'react';
+import { DateField } from '@/components/date-field';
 import { Loading } from '@/components/loading';
 import { Notice } from '@/components/notice';
 import { VisitBadge } from '@/components/status';
@@ -41,10 +42,9 @@ export default async function SchedulePage({ searchParams }: PageProps<'/schedul
           </Link>
         )}
         <form key={day} action="/schedule" className="flex flex-1 items-end gap-3 sm:justify-end">
-          <label className="min-w-0 flex-1 text-sm font-medium sm:flex-none">
-            Day
-            <input type="date" name="day" required defaultValue={day} className="field mt-1" />
-          </label>
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <DateField name="day" label="Day" required defaultValue={day} />
+          </div>
           <button className="button-secondary">Go</button>
         </form>
       </div>

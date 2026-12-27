@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { DateField } from '@/components/date-field';
 import { ResultMessage } from '@/components/result-message';
 import type { BayResponse, OrderDetail, TankResponse, TruckResponse } from '@/lib/api-types';
 import { formatLitres } from '@/lib/format';
@@ -136,17 +137,13 @@ function ScheduleFields(props: { options: ScheduleOptions; litres: number; today
   }
   return (
     <div className="grid gap-4 text-sm font-medium sm:grid-cols-2">
-      <label>
-        Date (Lagos)
-        <input
-          type="date"
-          name="date"
-          required
-          min={props.today}
-          defaultValue={props.today}
-          className="field mt-1"
-        />
-      </label>
+      <DateField
+        name="date"
+        label="Date (Lagos)"
+        required
+        min={props.today}
+        defaultValue={props.today}
+      />
       <label>
         Start time (Lagos)
         <input
