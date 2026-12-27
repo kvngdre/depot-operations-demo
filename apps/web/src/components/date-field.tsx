@@ -12,6 +12,7 @@ export function DateField(props: {
   label: string;
   defaultValue?: string;
   min?: string;
+  max?: string;
   required?: boolean;
 }) {
   const { label, defaultValue = '', ...input } = props;

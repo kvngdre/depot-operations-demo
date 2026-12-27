@@ -1,4 +1,4 @@
-import type { OrderStatus, VisitStatus } from '@/lib/api-types';
+import type { OrderStatus, ReconciliationStatus, VisitStatus } from '@/lib/api-types';
 
 const NEUTRAL = 'bg-slate-100 text-slate-800';
 const WAITING = 'bg-amber-100 text-amber-950';
@@ -21,10 +21,19 @@ const VISIT: Record<VisitStatus, [label: string, style: string]> = {
   DISPATCHED: ['Dispatched', DONE],
   CANCELLED: ['Cancelled', NEUTRAL],
 };
+const RECONCILIATION: Record<ReconciliationStatus, [label: string, style: string]> = {
+  OPEN: ['Waiting for Admin', WAITING],
+  CLOSED: ['Closed', DONE],
+  REPLACED: ['Replaced', NEUTRAL],
+};
 export const ORDER_STATUSES = Object.keys(ORDER) as OrderStatus[];
 export const orderStatusLabel = (status: OrderStatus) => ORDER[status][0];
 
 export const OrderBadge = ({ status }: { status: OrderStatus }) => <Badge is={ORDER[status]} />;
+export const visitStatusLabel = (status: VisitStatus) => VISIT[status][0];
+export const ReconciliationBadge = ({ status }: { status: ReconciliationStatus }) => (
+  <Badge is={RECONCILIATION[status]} />
+);
 export const VisitBadge = ({ status }: { status: VisitStatus }) => <Badge is={VISIT[status]} />;
 
 function Badge({ is: [label, style] }: { is: [string, string] }) {
