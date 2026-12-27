@@ -69,6 +69,7 @@ pnpm --filter web dev
 - [0003: Append-only stock ledger](docs/adr/0003-append-only-ledger.md)
 - [0004: Rules enforced by the database](docs/adr/0004-database-enforced-rules.md)
 - [0005: Server-side sessions and role checks](docs/adr/0005-sessions-and-roles.md)
+- [0006: Locking a tank before changing its stock](docs/adr/0006-tank-locking.md)
 
 The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
 

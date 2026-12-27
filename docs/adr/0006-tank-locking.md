@@ -1,0 +1,42 @@
+# 0006: Locking a tank before changing its stock
+
+**Status:** accepted. To be implemented in Milestone 3.
+
+## Context
+
+Book stock is the sum of a tank's movements ([0003](0003-append-only-ledger.md)). Two loadings recorded at the same moment could each read enough stock, and together take more than the tank holds.
+
+## Decision
+
+1. **Lock, then sum in a separate statement.** The transaction runs `SELECT ... FOR UPDATE` on the tank row. A second statement then sums its movements, and the new movement is inserted only if there is enough stock.
+2. **Set `READ COMMITTED` explicitly on the transaction.** Each statement then sees everything committed before it started. The correctness of the sum depends on this, so it is not left to the server's default.
+3. **Use one function for all stock writes.** Loadings, receipts, adjustments and reconciliation corrections all go through it. A write that skipped the lock would not be protected.
+4. **Take locks in a fixed order:** order, visit, then tank. Transactions that take the same locks in the same order cannot deadlock each other.
+
+## Evidence
+
+Each approach was tried on PostgreSQL 16, outside this codebase. Two transactions ran at once, each loading 40,000 litres from a tank holding 50,000, and each stayed open for one second. Each approach was run once. The correct result is one loading and 10,000 litres left.
+
+| Approach                             | Isolation level   | Final stock |
+| ------------------------------------ | ----------------- | ----------- |
+| No lock                              | `READ COMMITTED`  | -30,000     |
+| Lock, then sum in a second statement | `READ COMMITTED`  | **10,000**  |
+| Lock and sum in one statement        | `READ COMMITTED`  | -30,000     |
+| Lock, then sum in a second statement | `REPEATABLE READ` | -30,000     |
+
+The last two fail even though they take the lock. PostgreSQL fixes the view of the data before the wait begins: per statement under `READ COMMITTED`, and per transaction under `REPEATABLE READ`. After waiting, the sum still misses the other loading. `REPEATABLE READ` raises no error, because the tank row was locked but never changed.
+
+## Tests required in Milestone 3
+
+- **Concurrent requests:** two simultaneous API requests load from a tank with stock for only one. Exactly one succeeds, the other gets `409`, and one movement is added.
+- **Proof of the lock:** a test holds the tank lock open and confirms that a loading waits for it. Without this, the first test could pass through lucky timing.
+
+## Alternative considered
+
+Storing a balance on the tank with a "not below zero" check would be faster, and the database would enforce the limit. But the balance could then disagree with the ledger. At this size, summing is the better choice.
+
+## Consequences
+
+- Stock writes to one tank happen one at a time. Different tanks do not block each other.
+- Transactions that hold the lock must stay short.
+- The database does not enforce this rule. It relies on every stock write using the shared function.
