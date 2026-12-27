@@ -14,7 +14,7 @@ export function Variance({ litres, large }: { litres: number; large?: boolean })
   const label = varianceLabel(litres);
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 in-[td]:justify-end">
-      <span className={`font-semibold tabular-nums ${large ? 'text-2xl' : ''}`}>
+      <span className={`font-semibold whitespace-nowrap tabular-nums ${large ? 'text-2xl' : ''}`}>
         {formatSigned(litres)} litres
       </span>
       <span

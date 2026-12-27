@@ -32,15 +32,15 @@ Prices are for US East (N. Virginia), from AWS's official price list files ([ser
 
 The server has 2 GB, and Ubuntu and Docker need roughly 600 MB of it.
 
-| Part       | Limit    | Highest seen in a trial run |
+| Part       | Limit    | Highest seen on ARM64 in CI |
 | ---------- | -------- | --------------------------- |
-| Caddy      | 128 MB   | 36 MB                       |
-| Web app    | 384 MB   | 74 MB                       |
-| API        | 384 MB   | 59 MB                       |
-| PostgreSQL | 384 MB   | 93 MB                       |
-| **Total**  | 1,280 MB | 262 MB                      |
+| Caddy      | 128 MB   | 35 MB                       |
+| Web app    | 384 MB   | 78 MB                       |
+| API        | 384 MB   | 58 MB                       |
+| PostgreSQL | 384 MB   | 96 MB                       |
+| **Total**  | 1,280 MB | 267 MB                      |
 
-The trial ran the browser tests on an Intel computer. CI measures again on ARM64, and fails if anything is stopped for lack of memory. During an update, a short task with a 256 MB limit also runs. The set-up script adds 1 GB of swap space on the disk as a reserve.
+These were measured on an ARM64 machine while the browser tests ran. CI measures again on every change, and fails if anything is stopped for lack of memory. During an update, a short task with a 256 MB limit also runs. The set-up script adds 1 GB of swap space on the disk as a reserve.
 
 ## Who does what
 
