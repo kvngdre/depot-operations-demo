@@ -2716,6 +2716,140 @@
           "OFFSET"
         ]
       },
+      "ListedMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tank": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MovementType"
+              }
+            ]
+          },
+          "litres": {
+            "type": "integer",
+            "description": "Positive adds stock, negative removes it"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it happened"
+          },
+          "enteredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it was entered"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "description": "Delivery note number"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderReference": {
+            "type": "string",
+            "nullable": true,
+            "description": "For a loading, its order"
+          },
+          "relatesToId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The movement this one reverses, offsets or corrects"
+          },
+          "countedByDipId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The dip that had measured this before it was entered. No period counts it."
+          },
+          "reversed": {
+            "type": "boolean",
+            "description": "A later entry cancels this one"
+          }
+        },
+        "required": [
+          "id",
+          "tankId",
+          "tank",
+          "type",
+          "litres",
+          "occurredAt",
+          "enteredAt",
+          "recordedBy",
+          "reference",
+          "reason",
+          "orderReference",
+          "relatesToId",
+          "countedByDipId",
+          "reversed"
+        ]
+      },
+      "MovementPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedMovement"
+            }
+          },
+          "nextCursor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RecordReceiptRequest": {
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "litres": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reference": {
+            "type": "string",
+            "example": "GRN-1042",
+            "maxLength": 60,
+            "description": "Delivery note number"
+          },
+          "occurredAt": {
+            "type": "string",
+            "example": "2026-03-10T09:00:00+01:00",
+            "description": "When the fuel was delivered. Not in the future."
+          }
+        },
+        "required": [
+          "tankId",
+          "litres",
+          "reference",
+          "occurredAt"
+        ]
+      },
       "MovementResponse": {
         "type": "object",
         "properties": {
@@ -2793,56 +2927,6 @@
           "orderReference",
           "relatesToId",
           "countedByDipId"
-        ]
-      },
-      "MovementPage": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MovementResponse"
-            }
-          },
-          "nextCursor": {
-            "type": "number",
-            "nullable": true,
-            "description": "Null on the last page"
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
-      },
-      "RecordReceiptRequest": {
-        "type": "object",
-        "properties": {
-          "tankId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "litres": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "reference": {
-            "type": "string",
-            "example": "GRN-1042",
-            "maxLength": 60,
-            "description": "Delivery note number"
-          },
-          "occurredAt": {
-            "type": "string",
-            "example": "2026-03-10T09:00:00+01:00",
-            "description": "When the fuel was delivered. Not in the future."
-          }
-        },
-        "required": [
-          "tankId",
-          "litres",
-          "reference",
-          "occurredAt"
         ]
       },
       "CorrectReceiptRequest": {

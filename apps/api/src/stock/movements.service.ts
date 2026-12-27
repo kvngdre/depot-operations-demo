@@ -39,7 +39,21 @@ export class MovementsService {
       desc(stockMovements.id),
       limit + 1,
     );
-    const items = rows.slice(0, limit);
+    const page = rows.slice(0, limit);
+    const reversals = await this.db
+      .select({ id: stockMovements.relatesToId })
+      .from(stockMovements)
+      .where(
+        and(
+          eq(stockMovements.type, 'REVERSAL'),
+          inArray(
+            stockMovements.relatesToId,
+            page.map((row) => row.id),
+          ),
+        ),
+      );
+    const reversed = new Set(reversals.map((row) => row.id));
+    const items = page.map((row) => ({ ...row, reversed: reversed.has(row.id) }));
     return { items, nextCursor: rows.length > limit ? items.at(-1)!.id : null };
   }
 

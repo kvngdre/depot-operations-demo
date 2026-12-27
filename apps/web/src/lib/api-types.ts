@@ -737,6 +737,60 @@ export interface components {
         };
         /** @enum {string} */
         MovementType: "OPENING" | "RECEIPT" | "LOADING" | "ADJUSTMENT" | "RECONCILIATION" | "REVERSAL" | "OFFSET";
+        ListedMovement: {
+            id: number;
+            /** Format: uuid */
+            tankId: string;
+            tank: string;
+            type: components["schemas"]["MovementType"];
+            /** @description Positive adds stock, negative removes it */
+            litres: number;
+            /**
+             * Format: date-time
+             * @description When it happened
+             */
+            occurredAt: string;
+            /**
+             * Format: date-time
+             * @description When it was entered
+             */
+            enteredAt: string;
+            recordedBy: string;
+            /** @description Delivery note number */
+            reference: string | null;
+            reason: string | null;
+            /** @description For a loading, its order */
+            orderReference: string | null;
+            /** @description The movement this one reverses, offsets or corrects */
+            relatesToId: number | null;
+            /**
+             * Format: uuid
+             * @description The dip that had measured this before it was entered. No period counts it.
+             */
+            countedByDipId: string | null;
+            /** @description A later entry cancels this one */
+            reversed: boolean;
+        };
+        MovementPage: {
+            items: components["schemas"]["ListedMovement"][];
+            /** @description Null on the last page */
+            nextCursor: number | null;
+        };
+        RecordReceiptRequest: {
+            /** Format: uuid */
+            tankId: string;
+            litres: number;
+            /**
+             * @description Delivery note number
+             * @example GRN-1042
+             */
+            reference: string;
+            /**
+             * @description When the fuel was delivered. Not in the future.
+             * @example 2026-03-10T09:00:00+01:00
+             */
+            occurredAt: string;
+        };
         MovementResponse: {
             id: number;
             /** Format: uuid */
@@ -768,26 +822,6 @@ export interface components {
              * @description The dip that had measured this before it was entered. No period counts it.
              */
             countedByDipId: string | null;
-        };
-        MovementPage: {
-            items: components["schemas"]["MovementResponse"][];
-            /** @description Null on the last page */
-            nextCursor: number | null;
-        };
-        RecordReceiptRequest: {
-            /** Format: uuid */
-            tankId: string;
-            litres: number;
-            /**
-             * @description Delivery note number
-             * @example GRN-1042
-             */
-            reference: string;
-            /**
-             * @description When the fuel was delivered. Not in the future.
-             * @example 2026-03-10T09:00:00+01:00
-             */
-            occurredAt: string;
         };
         CorrectReceiptRequest: {
             /** @description The right volume, or 0 if there was no such delivery */
@@ -1074,9 +1108,10 @@ export type CreateTruckRequest = components['schemas']['CreateTruckRequest'];
 export type UpdateTruckRequest = components['schemas']['UpdateTruckRequest'];
 export type BayResponse = components['schemas']['BayResponse'];
 export type MovementType = components['schemas']['MovementType'];
-export type MovementResponse = components['schemas']['MovementResponse'];
+export type ListedMovement = components['schemas']['ListedMovement'];
 export type MovementPage = components['schemas']['MovementPage'];
 export type RecordReceiptRequest = components['schemas']['RecordReceiptRequest'];
+export type MovementResponse = components['schemas']['MovementResponse'];
 export type CorrectReceiptRequest = components['schemas']['CorrectReceiptRequest'];
 export type RecordAdjustmentRequest = components['schemas']['RecordAdjustmentRequest'];
 export type OrderStatus = components['schemas']['OrderStatus'];

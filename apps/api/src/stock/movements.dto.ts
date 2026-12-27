@@ -151,9 +151,14 @@ export class MovementResponse {
   countedByDipId!: string | null;
 }
 
+export class ListedMovement extends MovementResponse {
+  @ApiProperty({ description: 'A later entry cancels this one' })
+  reversed!: boolean;
+}
+
 export class MovementPage {
-  @ApiProperty({ type: [MovementResponse] })
-  items!: MovementResponse[];
+  @ApiProperty({ type: [ListedMovement] })
+  items!: ListedMovement[];
 
   @ApiProperty({ type: Number, nullable: true, description: 'Null on the last page' })
   nextCursor!: number | null;

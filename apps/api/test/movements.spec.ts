@@ -246,6 +246,11 @@ describe('receipts and adjustments', () => {
       expect(rows.map((row) => row.relatesToId)).toEqual([receipt!.id, receipt!.id]);
       expect(rows.map((row) => row.occurredAt)).toEqual([at.toISOString(), at.toISOString()]);
       expect(await depot.stock(tank.id)).toBe(80_000);
+      const { body } = (await depot
+        .get('ADMIN', `/stock/movements?tankId=${tank.id}`)
+        .expect(200)) as { body: MovementPage };
+      const cancelled = body.items.filter((row) => row.reversed);
+      expect(cancelled.map((row) => row.id)).toEqual([receipt!.id]);
       expect(await depot.dipped(tank.id, 80_000)).toMatchObject({
         receiptsLitres: 30_000,
         varianceLitres: 0,
