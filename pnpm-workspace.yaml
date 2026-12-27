@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - e2e
 
 # Install scripts stay blocked: these ship prebuilt binaries, and scarf is only telemetry.
 ignoredBuiltDependencies:

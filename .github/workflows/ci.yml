@@ -62,6 +62,15 @@ jobs:
           curl --fail --silent http://localhost:3000/login | grep 'Choose a demo account'
           curl --fail --silent --cookie-jar cookies --json '{"role":"ADMIN"}' http://localhost:3001/auth/demo-login
           curl --fail --silent --location --cookie cookies http://localhost:3000/audit | grep 'Who changed what'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter e2e
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - name: Browser test
+        run: pnpm --filter e2e e2e
       - name: Show logs on failure
         if: failure()
         run: docker compose logs

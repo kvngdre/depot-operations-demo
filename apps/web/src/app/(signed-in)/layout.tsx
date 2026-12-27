@@ -28,7 +28,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
             ))}
           </nav>
           <div className="flex items-center gap-3 text-sm">
-            <span className="px-3 sm:px-0">
+            <span>
               {user.name} <span className="text-slate-600">({humanise(user.role)})</span>
             </span>
             <form action={signOut}>

@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "e2e": "pnpm --filter e2e e2e",
     "db:migrate": "pnpm --filter api db:migrate",
     "demo:reset": "pnpm --filter api demo:reset",
     "api:types": "pnpm --filter api openapi && pnpm --filter web api:types"
