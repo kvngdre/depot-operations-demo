@@ -4,7 +4,7 @@ A working demo of petroleum depot operations: truck scheduling, loading, stock r
 
 **All companies, people, trucks and volumes are fictional.**
 
-> **Status:** sign-in, roles, the audit log, orders, the truck schedule and loading work. Stock reconciliation, live updates and the full dashboard come next.
+> **Status:** sign-in, roles, the audit log, orders, the truck schedule and loading work. Receipts, adjustments and stock reconciliation work through the API, and their screens come next, followed by live updates.
 
 ## Run it
 
@@ -72,8 +72,9 @@ pnpm --filter web dev
 - [0004: Rules enforced by the database](docs/adr/0004-database-enforced-rules.md)
 - [0005: Server-side sessions and role checks](docs/adr/0005-sessions-and-roles.md)
 - [0006: Locking a tank before changing its stock](docs/adr/0006-tank-locking.md)
+- [0007: Dips, late entries and corrections](docs/adr/0007-reconciliation.md)
 
-See also the [deployment checklist](docs/deployment-checklist.md).
+See also the [deployment plan](docs/deployment-plan.md) and [checklist](docs/deployment-checklist.md).
 
 The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
 
@@ -83,6 +84,7 @@ The audit log and reconciliation are designed to support audits. This project do
 - One truck visit fulfils one order in full. Splitting an order across trucks and loading part of an order are left out to keep the demo simple. An order therefore cannot exceed the largest truck's capacity.
 - Stock is reserved when loading starts, not when a truck is scheduled.
 - A load interrupted partway cannot be aborted or recorded as partial. Its truck keeps the bay, and its stock stays reserved, until the full volume is recorded.
+- One Admin is enough to approve an adjustment or a receipt correction. A real depot may want two people.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
 - The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
 - There are no screens for users, products, tanks or trucks. Admin manages them through the API.

@@ -19,6 +19,9 @@ The API checks rules to give clear error messages. PostgreSQL enforces the ones 
 | Reconciliation figures match the formula   | Check constraints                    |
 | A flagged variance needs a reason to close | Check constraint                     |
 | History cannot be edited or deleted        | Permissions and triggers             |
+| A period's figures never change            | Trigger                              |
+| Nobody closes a dip they recorded          | Trigger                              |
+| A reversal cancels one movement exactly    | Trigger and unique index             |
 
 There are two database roles. `depot_owner` runs migrations and resets demo data. The API signs in as `depot_app`, which can only read and add audit, ledger and timeline rows.
 
