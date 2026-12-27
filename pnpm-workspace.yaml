@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+
+# Install scripts stay blocked: these ship prebuilt binaries, and scarf is only telemetry.
+ignoredBuiltDependencies:
+  - '@nestjs/core'
+  - '@parcel/watcher'
+  - '@scarf/scarf'
+  - esbuild
+  - sharp
+  - unrs-resolver
