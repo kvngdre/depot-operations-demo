@@ -189,6 +189,7 @@ function show(field: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (typeof value === 'number') return value.toLocaleString('en-GB');
   if (typeof value !== 'string') return JSON.stringify(value);
+  if (field === 'slotStart') return formatDateTime(value);
   return CODE_FIELDS.includes(field) ? humanise(value) : value;
 }
 
