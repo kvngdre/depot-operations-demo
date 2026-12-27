@@ -4,11 +4,15 @@ import { AuditService } from '../audit/audit.service';
 import { hashPassword } from '../auth/passwords';
 import { SessionsService } from '../auth/sessions.service';
 import { RuleViolation } from '../common/api-error';
+import { ApiEnv } from '../config/env';
 import type { Database } from '../db/client';
 import { DB } from '../db/database.module';
 import { findDatabaseError } from '../db/errors';
 import { users } from '../db/schema';
 import type { CreateUserRequest, UpdateUserRequest, UserResponse } from './users.dto';
+
+/** Reserved for examples, so an address here can never belong to a real person. */
+const DEMO_DOMAIN = '@demo.example';
 
 /** Every column except the password hash, which never leaves this service. */
 const visible = {
@@ -28,6 +32,7 @@ export class UsersService {
     @Inject(DB) private readonly db: Database,
     private readonly audit: AuditService,
     private readonly sessions: SessionsService,
+    private readonly env: ApiEnv,
   ) {}
 
   list(): Promise<UserResponse[]> {
@@ -36,6 +41,13 @@ export class UsersService {
 
   async create(actorId: string, request: CreateUserRequest): Promise<UserResponse> {
     const { password, email, name, role } = request;
+    // The demo Admin login is public, so emails typed there would be shown to other visitors.
+    if (this.env.DEMO_MODE === 'true' && !email.endsWith(DEMO_DOMAIN)) {
+      throw new RuleViolation(
+        'DEMO_EMAIL_ONLY',
+        `In this demo, use an email ending ${DEMO_DOMAIN}`,
+      );
+    }
     const customerId = customerFor(role, request.customerId);
     const passwordHash = await hashPassword(password);
 

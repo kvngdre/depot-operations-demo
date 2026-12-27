@@ -3,7 +3,7 @@ import { AuditService } from '../src/audit/audit.service';
 import { createDatabase } from '../src/db/client';
 import { auditLog, customers, users } from '../src/db/schema';
 import type { UserResponse } from '../src/users/users.dto';
-import { type Api, cookieOf, resetTestData, startApi } from './api-harness';
+import { type Api, cookieOf, DEMO_PASSWORD, resetTestData, startApi } from './api-harness';
 import { TEST_OWNER_URL } from './database-urls';
 
 const PASSWORD = 'a-long-password';
@@ -122,6 +122,24 @@ describe('managing users', () => {
       const response = await patch(await actor(email), { active: false }).expect(409);
       expect(response.body).toMatchObject({ code: 'DEMO_ACCOUNT' });
     }
+  });
+
+  it('accepts only reserved demo emails in demo mode', async () => {
+    for (const email of ['person@company.example', 'a@x.demo.example', 'a@notdemo.example']) {
+      const response = await post({ email, role: 'FINANCE' }).expect(409);
+      expect(response.body).toMatchObject({ code: 'DEMO_EMAIL_ONLY' });
+    }
+
+    const live = await startApi({ env: { DEMO_MODE: 'false' } });
+    const login = { email: 'admin@demo.example', password: DEMO_PASSWORD };
+    const cookie = cookieOf(await live.http().post('/auth/login').send(login).expect(204));
+    await live
+      .http()
+      .post('/users')
+      .set('Cookie', cookie)
+      .send({ email: 'person@company.example', name: 'P', password: PASSWORD, role: 'FINANCE' })
+      .expect(201);
+    await live.stop();
   });
 
   it('stops admins changing their own permissions, but not their name', async () => {
