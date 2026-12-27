@@ -26,7 +26,7 @@ const PERMISSIONS: Record<string, 'public' | Role[]> = {
   'GET /products': ROLES,
   'POST /products': ['ADMIN'],
   'PATCH /products/{id}': ['ADMIN'],
-  'GET /tanks': ['ADMIN', 'OPERATIONS'],
+  'GET /tanks': ['ADMIN', 'OPERATIONS', 'FINANCE'],
   'POST /tanks': ['ADMIN'],
   'PATCH /tanks/{id}': ['ADMIN'],
   'GET /trucks': ['ADMIN', 'OPERATIONS'],
@@ -46,6 +46,16 @@ const PERMISSIONS: Record<string, 'public' | Role[]> = {
   'POST /visits/{id}/record-loading': ['OPERATIONS'],
   'POST /visits/{id}/dispatch': ['OPERATIONS'],
   'POST /visits/{id}/cancel': ['OPERATIONS'],
+  'GET /stock/movements': ['ADMIN', 'OPERATIONS', 'FINANCE'],
+  'POST /stock/receipts': ['OPERATIONS'],
+  'POST /stock/receipts/{id}/correct': ['ADMIN'],
+  'POST /stock/adjustments': ['ADMIN'],
+  'GET /reconciliations': ['ADMIN', 'OPERATIONS', 'FINANCE'],
+  'GET /reconciliations/running-variance': ['ADMIN', 'OPERATIONS', 'FINANCE'],
+  'GET /reconciliations/{id}': ['ADMIN', 'OPERATIONS', 'FINANCE'],
+  'POST /reconciliations': ['OPERATIONS'],
+  'POST /reconciliations/{id}/close': ['ADMIN'],
+  'POST /reconciliations/{id}/replace': ['OPERATIONS'],
 };
 const restricted = Object.entries(PERMISSIONS).filter(([, who]) => who !== 'public');
 
