@@ -11,10 +11,15 @@ type Connection = ReturnType<typeof createDatabase>;
 @Global()
 @Module({
   providers: [
-    { provide: CONNECTION, useFactory: () => createDatabase(loadEnv(ApiEnv).DATABASE_URL) },
+    { provide: ApiEnv, useFactory: () => loadEnv(ApiEnv) },
+    {
+      provide: CONNECTION,
+      inject: [ApiEnv],
+      useFactory: (env: ApiEnv) => createDatabase(env.DATABASE_URL),
+    },
     { provide: DB, inject: [CONNECTION], useFactory: (connection: Connection) => connection.db },
   ],
-  exports: [DB],
+  exports: [DB, ApiEnv],
 })
 export class DatabaseModule implements OnApplicationShutdown {
   private readonly pool: Pool;

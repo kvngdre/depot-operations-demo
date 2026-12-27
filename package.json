@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "db:migrate": "pnpm --filter api db:migrate",
-    "demo:reset": "pnpm --filter api demo:reset"
+    "demo:reset": "pnpm --filter api demo:reset",
+    "api:types": "pnpm --filter api openapi && pnpm --filter web api:types"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

@@ -9,7 +9,8 @@
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "nest build && node --env-file-if-exists=../../.env dist/db/migrate.cli.js",
-    "demo:reset": "nest build && node --env-file-if-exists=../../.env dist/db/seed/seed.cli.js"
+    "demo:reset": "nest build && node --env-file-if-exists=../../.env dist/db/seed/seed.cli.js",
+    "openapi": "nest build && node dist/openapi.cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

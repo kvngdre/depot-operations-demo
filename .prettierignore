@@ -3,3 +3,5 @@ dist
 .next
 next-env.d.ts
 apps/api/src/db/migrations
+apps/api/openapi.json
+apps/web/src/lib/api-types.ts
