@@ -7,7 +7,7 @@ type Order = Insert<typeof s.orders> & { id: string; createdAt: Date };
 type Visit = Insert<typeof s.truckVisits> & { id: string };
 type Event = Insert<typeof s.orderEvents> & { occurredAt: Date };
 type Audit = Insert<typeof s.auditLog> & { occurredAt: Date };
-type Movement = Insert<typeof s.stockMovements> & { occurredAt: Date };
+type Movement = Insert<typeof s.stockMovements> & { occurredAt: Date; enteredAt?: Date };
 type Reconciliation = Insert<typeof s.reconciliations> & { id: string; dippedAt: Date };
 type VisitStatus = NonNullable<Visit['status']>;
 
@@ -280,6 +280,8 @@ export function buildDemoData(now: Date, passwordHash: string) {
           reference: `GRN-${1_000 + (day + HISTORY_DAYS) * 10 + i}`,
           recordedBy: operations.id,
           occurredAt: clock(day, 6),
+          // Typed in from the delivery note a little later.
+          enteredAt: plus(clock(day, 6), 35 * MINUTE),
         });
       }
     }
@@ -332,7 +334,10 @@ export function buildDemoData(now: Date, passwordHash: string) {
     const reviewed = day === -8 && tank.code === 'TK-03';
     const open = day === -1 && tank.code === 'TK-02';
     const limit = Math.floor(tank.toleranceLitres / 4);
-    const varianceLitres = open ? -6_850 : reviewed ? -3_400 : random.int(-limit, limit);
+    const usual = random.int(-limit, limit);
+    // TK-04 loses a little every day. Each period passes on its own, but together they add up.
+    const slowLeak = tank.code === 'TK-04' ? -500 - Math.abs(usual) : usual;
+    const varianceLitres = open ? -6_850 : reviewed ? -3_400 : slowLeak;
     const measuredLitres = expectedLitres + varianceLitres;
 
     const reason = reviewed ? 'Meter on Bay 2 under-read. Recalibrated and retested.' : null;
@@ -344,6 +349,7 @@ export function buildDemoData(now: Date, passwordHash: string) {
       afterMovementId: 0,
       throughMovementId: 0,
       dippedAt,
+      recordedAt: dippedAt,
       dippedBy: operations.id,
       openingLitres,
       receiptsLitres,
@@ -454,9 +460,10 @@ export function buildDemoData(now: Date, passwordHash: string) {
     previous.set(row.tankId, row.throughMovementId);
   }
   for (const [i, movement] of movements.entries()) {
+    movement.enteredAt ??= movement.occurredAt;
     const entity: [AuditEntityType, string] = ['stock_movement', String(i + 1)];
     const { type, litres, tankId } = movement;
-    audit(movement.occurredAt, movement.recordedBy, 'stock.moved', entity, null, {
+    audit(movement.enteredAt, movement.recordedBy, 'stock.moved', entity, null, {
       type,
       litres,
       tank: tanks.find((tank) => tank.id === tankId)!.code,
