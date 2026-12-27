@@ -4,7 +4,7 @@ A working demo of petroleum depot operations: truck scheduling, loading, stock r
 
 **All companies, people, trucks and volumes are fictional.**
 
-> **Status:** the foundation is in place: database, demo data, API and web shells, Docker and CI. Sign-in, workflows and screens come next.
+> **Status:** sign-in, roles, user management (API only) and the audit log work. Orders, trucks and stock come next.
 
 ## Run it
 
@@ -19,6 +19,8 @@ docker compose up
 | http://localhost:3000        | Web app           |
 | http://localhost:3001/docs   | API documentation |
 | http://localhost:3001/health | Health check      |
+
+Open the web app and choose a demo account: Admin, Operations, Finance or Customer.
 
 No `.env` file is needed. The passwords in `docker-compose.yml` are for local use only.
 
@@ -66,6 +68,7 @@ pnpm --filter web dev
 - [0002: Drizzle for database access](docs/adr/0002-drizzle.md)
 - [0003: Append-only stock ledger](docs/adr/0003-append-only-ledger.md)
 - [0004: Rules enforced by the database](docs/adr/0004-database-enforced-rules.md)
+- [0005: Server-side sessions and role checks](docs/adr/0005-sessions-and-roles.md)
 
 The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
 
@@ -74,6 +77,8 @@ The audit log and reconciliation are designed to support audits. This project do
 - Volumes are not corrected for temperature.
 - One order is carried by one truck, so an order cannot exceed the largest truck's capacity.
 - Scheduling a truck does not reserve stock. Stock is checked when loading is recorded.
+- Failed sign-ins are counted in memory, so the limit applies to a single API process.
+- There is no password reset or change.
 - Refunds for cancelled orders are not modelled.
 
 ## Next steps
