@@ -1,5 +1,5 @@
 import { asc, eq, ne } from 'drizzle-orm';
-import { customers, orders } from '../src/db/schema';
+import { customers, orders, truckVisits } from '../src/db/schema';
 import type { OrderDetail, OrderPage } from '../src/orders/orders.dto';
 import { cookieOf } from './api-harness';
 import { codeOf, type Depot, startDepot } from './depot';
@@ -159,6 +159,47 @@ describe('orders', () => {
     await pay().expect(409);
     await approve().expect(200);
     await approve().expect(409);
+  });
+
+  describe('simultaneous requests for one order', () => {
+    it('confirms a payment once when Finance clicks twice', async () => {
+      for (let round = 0; round < 5; round++) {
+        const { id } = await depot.placed();
+        const responses = await Promise.all(
+          [1, 2, 3].map(() => depot.post('FINANCE', `/orders/${id}/confirm-payment`)),
+        );
+        expect(responses.map((response) => response.status).sort()).toEqual([200, 409, 409]);
+        expect(await depot.audit(id)).toHaveLength(2);
+      }
+    });
+
+    it('never leaves a truck booked for an order cancelled at the same moment', async () => {
+      for (let round = 0; round < 5; round++) {
+        const booking = await depot.booking();
+        const [scheduled, cancelled] = await Promise.all([
+          depot.post('OPERATIONS', '/visits', booking),
+          depot.post('CUSTOMER', `/orders/${booking.orderId}/cancel`),
+        ]);
+        // Either order is fine: cancelling after scheduling also cancels the visit.
+        expect(cancelled.status).toBe(200);
+        expect([201, 409]).toContain(scheduled.status);
+        const visits = await depot.db
+          .select()
+          .from(truckVisits)
+          .where(eq(truckVisits.orderId, booking.orderId));
+        expect(visits.every((visit) => visit.status === 'CANCELLED')).toBe(true);
+        expect((await depot.orderRow(booking.orderId)).status).toBe('CANCELLED');
+      }
+    });
+
+    it('books one truck when two are assigned at the same moment', async () => {
+      const first = await depot.booking();
+      const second = await depot.booking({ orderId: first.orderId });
+      const responses = await Promise.all(
+        [first, second].map((body) => depot.post('OPERATIONS', '/visits', body)),
+      );
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    });
   });
 
   it('can be cancelled up to loading, which frees the slot, but not after', async () => {
