@@ -44,6 +44,10 @@ jobs:
         run: |
           pnpm --filter api db:generate
           test -z "$(git status --porcelain apps/api/src/db/migrations)"
+      - name: API description and web types are up to date
+        run: |
+          pnpm api:types
+          git diff --exit-code
 
   compose:
     runs-on: ubuntu-latest
@@ -55,7 +59,9 @@ jobs:
         run: |
           curl --fail --silent http://localhost:3001/health
           curl --fail --silent http://localhost:3001/docs --output /dev/null
-          curl --fail --silent http://localhost:3000 | grep 'The API and database are running'
+          curl --fail --silent http://localhost:3000/login | grep 'Choose a demo account'
+          curl --fail --silent --cookie-jar cookies --json '{"role":"ADMIN"}' http://localhost:3001/auth/demo-login
+          curl --fail --silent --location --cookie cookies http://localhost:3000/audit | grep 'Who changed what'
       - name: Show logs on failure
         if: failure()
         run: docker compose logs
