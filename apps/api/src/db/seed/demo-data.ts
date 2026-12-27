@@ -222,8 +222,7 @@ export function buildDemoData(now: Date, passwordHash: string) {
       orderEvents.push({ orderId: order.id, type: event, occurredAt: at });
 
       if (status === 'LOADED') {
-        // One in four loads comes in slightly under the order.
-        const loadedLitres = volume - (random.int(1, 4) === 1 ? random.int(50, 400) : 0);
+        const loadedLitres = volume;
         row.loadedLitres = loadedLitres;
         movements.push({
           tankId: tank.id,

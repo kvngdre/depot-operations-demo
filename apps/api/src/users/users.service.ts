@@ -4,10 +4,10 @@ import { AuditService } from '../audit/audit.service';
 import { hashPassword } from '../auth/passwords';
 import { SessionsService } from '../auth/sessions.service';
 import { RuleViolation } from '../common/api-error';
+import { explainConstraints } from '../common/constraint-errors';
 import { ApiEnv } from '../config/env';
 import type { Database } from '../db/client';
 import { DB } from '../db/database.module';
-import { findDatabaseError } from '../db/errors';
 import { users } from '../db/schema';
 import type { CreateUserRequest, UpdateUserRequest, UserResponse } from './users.dto';
 
@@ -51,7 +51,7 @@ export class UsersService {
     const customerId = customerFor(role, request.customerId);
     const passwordHash = await hashPassword(password);
 
-    return translateErrors(() =>
+    return explainConstraints(CONFLICTS, () =>
       this.db.transaction(async (tx) => {
         const [user] = await tx
           .insert(users)
@@ -70,7 +70,7 @@ export class UsersService {
   }
 
   async update(actorId: string, id: string, request: UpdateUserRequest): Promise<UserResponse> {
-    return translateErrors(() =>
+    return explainConstraints(CONFLICTS, () =>
       this.db.transaction(async (tx) => {
         // Locked, so the "before" values in the audit entry cannot be out of date.
         const [current] = await tx
@@ -131,18 +131,7 @@ function customerFor(role: UserResponse['role'], customerId: string | null | und
   return customerId ?? null;
 }
 
-/** The database has the final say on these rules, so two simultaneous requests cannot break them. */
-async function translateErrors<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    switch (findDatabaseError(error)?.constraint) {
-      case 'users_email_unique':
-        throw new RuleViolation('EMAIL_TAKEN', 'Another user already has this email');
-      case 'users_customer_id_customers_id_fk':
-        throw new RuleViolation('CUSTOMER_NOT_FOUND', 'That customer does not exist');
-      default:
-        throw error;
-    }
-  }
-}
+const CONFLICTS: Parameters<typeof explainConstraints>[0] = {
+  users_email_unique: ['EMAIL_TAKEN', 'Another user already has this email'],
+  users_customer_id_customers_id_fk: ['CUSTOMER_NOT_FOUND', 'That customer does not exist'],
+};

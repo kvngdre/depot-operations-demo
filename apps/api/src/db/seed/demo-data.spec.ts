@@ -39,12 +39,25 @@ describe.each([
     expect(latest(data.auditLog)).toBeLessThanOrEqual(now.getTime());
   });
 
-  it('never loads a truck beyond its capacity or its order', () => {
+  it('loads exactly what was ordered, within the capacity of the truck', () => {
     for (const visit of data.visits) {
       const truck = data.trucks.find((row) => row.id === visit.truckId)!;
       const order = data.orders.find((row) => row.id === visit.orderId)!;
-      const limit = Math.min(truck.capacityLitres, order.volumeLitres);
-      expect(visit.loadedLitres ?? 0).toBeLessThanOrEqual(limit);
+      expect(order.volumeLitres).toBeLessThanOrEqual(truck.capacityLitres);
+      if (visit.loadedLitres) expect(visit.loadedLitres).toBe(order.volumeLitres);
+    }
+  });
+
+  it('has the stock for every truck loading now', () => {
+    for (const tank of data.tanks) {
+      const book = data.movements
+        .filter((row) => row.tankId === tank.id)
+        .reduce((litres, row) => litres + row.litres, 0);
+      const reserved = data.visits
+        .filter((visit) => visit.tankId === tank.id && visit.status === 'LOADING')
+        .map((visit) => data.orders.find((order) => order.id === visit.orderId)!.volumeLitres)
+        .reduce((litres, volume) => litres + volume, 0);
+      expect(book).toBeGreaterThanOrEqual(reserved);
     }
   });
 

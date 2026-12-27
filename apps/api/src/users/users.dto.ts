@@ -1,5 +1,4 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
@@ -9,20 +8,15 @@ import {
   IsUUID,
   MaxLength,
   MinLength,
-  ValidateIf,
 } from 'class-validator';
 import { NormaliseEmail } from '../auth/auth.dto';
+import { MayBeOmitted, Trim } from '../common/validation';
 import { userRole } from '../db/schema';
 
 /** Names are shown to other people, so they are kept short enough not to flood a page. */
 export const MAX_NAME_LENGTH = 60;
 
 type Role = (typeof userRole.enumValues)[number];
-
-const Trim = () =>
-  Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value));
-/** Unlike `@IsOptional()`, this rejects null, which these columns cannot hold. */
-const MayBeOmitted = () => ValidateIf((_, value) => value !== undefined);
 
 export class UserResponse {
   @ApiProperty({ format: 'uuid' })

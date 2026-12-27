@@ -4,7 +4,7 @@ A working demo of petroleum depot operations: truck scheduling, loading, stock r
 
 **All companies, people, trucks and volumes are fictional.**
 
-> **Status:** sign-in, roles, user management (API only) and the audit log work. Orders, trucks and stock come next.
+> **Status:** sign-in, roles, the audit log, orders, the truck schedule and loading work. Stock reconciliation, live updates and the full dashboard come next.
 
 ## Run it
 
@@ -46,12 +46,13 @@ pnpm --filter api dev
 pnpm --filter web dev
 ```
 
-| Command                         | What it does                                                                                        |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `pnpm test`                     | Runs unit and integration tests. Needs the `db` service, and uses a separate `depot_test` database. |
-| `pnpm lint`, `pnpm typecheck`   | Static checks                                                                                       |
-| `pnpm demo:reset`               | Deletes everything and reloads the demo data. Refuses to run unless `DEMO_MODE=true`.               |
-| `pnpm --filter api db:generate` | Creates a migration after a schema change                                                           |
+| Command                         | What it does                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                     | Runs unit and integration tests. Needs the `db` service, and uses a separate `depot_test` database.                                                |
+| `pnpm e2e`                      | Runs the browser test against a system started with `docker compose up`. The first time, run `pnpm --filter e2e exec playwright install chromium`. |
+| `pnpm lint`, `pnpm typecheck`   | Static checks                                                                                                                                      |
+| `pnpm demo:reset`               | Deletes everything and reloads the demo data. Refuses to run unless `DEMO_MODE=true`.                                                              |
+| `pnpm --filter api db:generate` | Creates a migration after a schema change                                                                                                          |
 
 ## Structure
 
@@ -60,6 +61,7 @@ pnpm --filter web dev
 | `apps/api`        | NestJS API                           |
 | `apps/api/src/db` | Schema, migrations and demo data     |
 | `apps/web`        | Next.js web app                      |
+| `e2e`             | Browser end-to-end test              |
 | `docs/adr`        | Records of the main design decisions |
 
 ## Design decisions
@@ -78,11 +80,12 @@ The audit log and reconciliation are designed to support audits. This project do
 ## Known limitations
 
 - Volumes are not corrected for temperature.
-- One order is carried by one truck, so an order cannot exceed the largest truck's capacity.
-- Scheduling a truck does not reserve stock. Stock is checked when loading is recorded.
+- One truck visit fulfils one order in full. Splitting an order across trucks and loading part of an order are left out to keep the demo simple. An order therefore cannot exceed the largest truck's capacity.
+- Stock is reserved when loading starts, not when a truck is scheduled.
+- A load interrupted partway cannot be aborted or recorded as partial. Its truck keeps the bay, and its stock stays reserved, until the full volume is recorded.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
 - The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
-- There is no users screen. Admin manages users through the API.
+- There are no screens for users, products, tanks or trucks. Admin manages them through the API.
 - There is no password reset or change.
 - Refunds for cancelled orders are not modelled.
 

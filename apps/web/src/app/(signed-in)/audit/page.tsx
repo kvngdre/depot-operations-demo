@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { DateField } from '@/components/date-field';
+import { Notice } from '@/components/notice';
 import { callApi, getJson, requireUser } from '@/lib/api';
 import type { AuditEntry, AuditPage, UserResponse } from '@/lib/api-types';
 import { formatDateTime, humanise, lagosDayStart } from '@/lib/format';
@@ -112,14 +114,8 @@ function FilterForm(props: { filters: Filters; users: UserResponse[]; filtered: 
           ))}
         </select>
       </label>
-      <label>
-        From
-        <input type="date" name="from" defaultValue={filters.from} className="field mt-1" />
-      </label>
-      <label>
-        To
-        <input type="date" name="to" defaultValue={filters.to} className="field mt-1" />
-      </label>
+      <DateField name="from" label="From" defaultValue={filters.from} />
+      <DateField name="to" label="To" defaultValue={filters.to} />
       <div className="col-span-2 flex flex-wrap gap-3 lg:col-span-5">
         <button className="button-primary">Apply filters</button>
         {filtered && (
@@ -173,14 +169,6 @@ function Changes({ before, after }: Pick<AuditEntry, 'before' | 'after'>) {
   );
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-6 rounded-lg border border-slate-200 bg-white p-8 text-center text-slate-700">
-      {children}
-    </p>
-  );
-}
-
 /** Only these hold fixed codes. Anything else may be typed by a person, so it is shown exactly. */
 const CODE_FIELDS = ['status', 'role', 'type'];
 
@@ -189,6 +177,7 @@ function show(field: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (typeof value === 'number') return value.toLocaleString('en-GB');
   if (typeof value !== 'string') return JSON.stringify(value);
+  if (field === 'slotStart') return formatDateTime(value);
   return CODE_FIELDS.includes(field) ? humanise(value) : value;
 }
 

@@ -11,6 +11,44 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 
 export const formatDateTime = (value: string) => dateTime.format(new Date(value));
 
+const time = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+export const formatTime = (value: string) => time.format(new Date(value));
+
+const longDay = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+export const formatDay = (value: string) => longDay.format(new Date(value));
+
+const shortDay = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+/** The value of a date box, such as `2026-12-27`, as `Sun 27 Dec 2026`. */
+export function dateInWords(day: string): string {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00Z` : NaN);
+  return Number.isNaN(date.getTime()) ? '' : shortDay.format(date).replace(',', '');
+}
+
+export const formatLitres = (value: number) => `${value.toLocaleString('en-GB')} litres`;
+
+/** The calendar day in Lagos as `2026-03-10`, moved by whole days. */
+export function lagosDay(value: string | number, plusDays = 0): string {
+  return new Date(new Date(value).getTime() + 3_600_000 + plusDays * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** `order.payment_confirmed` becomes `Order payment confirmed`. */
 export function humanise(code: string): string {
   const words = code
