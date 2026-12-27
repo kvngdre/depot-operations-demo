@@ -11,6 +11,31 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 
 export const formatDateTime = (value: string) => dateTime.format(new Date(value));
 
+const time = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+export const formatTime = (value: string) => time.format(new Date(value));
+
+const longDay = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+export const formatDay = (value: string) => longDay.format(new Date(value));
+
+export const formatLitres = (value: number) => `${value.toLocaleString('en-GB')} litres`;
+
+/** The calendar day in Lagos as `2026-03-10`, moved by whole days. */
+export function lagosDay(value: string | number, plusDays = 0): string {
+  return new Date(new Date(value).getTime() + 3_600_000 + plusDays * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** `order.payment_confirmed` becomes `Order payment confirmed`. */
 export function humanise(code: string): string {
   const words = code

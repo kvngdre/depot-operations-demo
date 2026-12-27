@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Notice } from '@/components/notice';
 import { callApi, getJson, requireUser } from '@/lib/api';
 import type { AuditEntry, AuditPage, UserResponse } from '@/lib/api-types';
 import { formatDateTime, humanise, lagosDayStart } from '@/lib/format';
@@ -170,14 +171,6 @@ function Changes({ before, after }: Pick<AuditEntry, 'before' | 'after'>) {
         </div>
       ))}
     </dl>
-  );
-}
-
-function Notice({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-6 rounded-lg border border-slate-200 bg-white p-8 text-center text-slate-700">
-      {children}
-    </p>
   );
 }
 

@@ -17,6 +17,15 @@
 @utility button-primary {
   @apply min-h-11 rounded-md bg-sky-800 px-4 py-2 font-medium text-white hover:bg-sky-900 disabled:opacity-60;
 }
+@utility button-danger {
+  @apply min-h-11 rounded-md bg-red-800 px-4 py-2 font-medium text-white hover:bg-red-900 disabled:opacity-60;
+}
+@utility link {
+  @apply font-medium text-sky-800 underline;
+}
+@utility card {
+  @apply rounded-lg border border-slate-200 bg-white;
+}
 @utility button-secondary {
   @apply inline-flex min-h-11 items-center justify-center rounded-md border border-slate-400 bg-white px-4 py-2 font-medium hover:bg-slate-100;
 }
