@@ -1,0 +1,15 @@
+# The only part the internet can reach. Caddy gets and renews the HTTPS certificate by itself, and
+# sends http:// visitors to https://.
+#
+# Caddy replaces any X-Forwarded-For header a visitor sends with the address they really connected
+# from. That holds while "trusted_proxies" is not set here. Never set it unless another proxy, such
+# as a load balancer, is placed in front.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+	}
+	reverse_proxy web:3000
+}
