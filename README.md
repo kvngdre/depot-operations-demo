@@ -4,7 +4,7 @@ A working demo of petroleum depot operations: truck scheduling, loading, stock r
 
 **All companies, people, trucks and volumes are fictional.**
 
-> **Status:** sign-in, roles, the audit log, orders, the truck schedule and loading work. Receipts, adjustments and stock reconciliation work through the API, and their screens come next, followed by live updates.
+> **Status:** sign-in, roles, the audit log, orders, the truck schedule and loading work. So do the dashboard, stock records and reconciliation. Live updates come next.
 
 ## Run it
 
@@ -46,13 +46,13 @@ pnpm --filter api dev
 pnpm --filter web dev
 ```
 
-| Command                         | What it does                                                                                                                                       |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test`                     | Runs unit and integration tests. Needs the `db` service, and uses a separate `depot_test` database.                                                |
-| `pnpm e2e`                      | Runs the browser test against a system started with `docker compose up`. The first time, run `pnpm --filter e2e exec playwright install chromium`. |
-| `pnpm lint`, `pnpm typecheck`   | Static checks                                                                                                                                      |
-| `pnpm demo:reset`               | Deletes everything and reloads the demo data. Refuses to run unless `DEMO_MODE=true`.                                                              |
-| `pnpm --filter api db:generate` | Creates a migration after a schema change                                                                                                          |
+| Command                         | What it does                                                                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                     | Runs unit and integration tests. Needs the `db` service, and uses a separate `depot_test` database.                                                 |
+| `pnpm e2e`                      | Runs the browser tests against a system started with `docker compose up`. The first time, run `pnpm --filter e2e exec playwright install chromium`. |
+| `pnpm lint`, `pnpm typecheck`   | Static checks                                                                                                                                       |
+| `pnpm demo:reset`               | Deletes everything and reloads the demo data. Refuses to run unless `DEMO_MODE=true`.                                                               |
+| `pnpm --filter api db:generate` | Creates a migration after a schema change                                                                                                           |
 
 ## Structure
 
@@ -61,7 +61,8 @@ pnpm --filter web dev
 | `apps/api`        | NestJS API                           |
 | `apps/api/src/db` | Schema, migrations and demo data     |
 | `apps/web`        | Next.js web app                      |
-| `e2e`             | Browser end-to-end test              |
+| `e2e`             | Browser end-to-end tests             |
+| `deploy`          | What the server runs                 |
 | `docs/adr`        | Records of the main design decisions |
 
 ## Design decisions
@@ -73,6 +74,7 @@ pnpm --filter web dev
 - [0005: Server-side sessions and role checks](docs/adr/0005-sessions-and-roles.md)
 - [0006: Locking a tank before changing its stock](docs/adr/0006-tank-locking.md)
 - [0007: Dips, late entries and corrections](docs/adr/0007-reconciliation.md)
+- [0008: One small server that only pulls images](docs/adr/0008-deployment.md)
 
 See also the [deployment plan](docs/deployment-plan.md) and [checklist](docs/deployment-checklist.md).
 
