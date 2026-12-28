@@ -96,6 +96,8 @@ jobs:
           docker build --label "$source" --tag "$IMAGES/api:latest" --file apps/api/Dockerfile .
           docker build --label "$source" --tag "$IMAGES/web:latest" --file apps/web/Dockerfile .
           test "$(docker image inspect "$IMAGES/api:latest" "$IMAGES/web:latest" --format '{{.Architecture}}' | sort -u)" = arm64
+      - name: The images hold nothing private
+        run: bash deploy/check-image.sh "$IMAGES/api:latest" "$IMAGES/web:latest"
       - name: Set up as on the server
         run: sudo DEPOT_SOURCE="$PWD/deploy" DEPOT_DIR=/opt/depot PULL_POLICY=never bash deploy/setup.sh localhost
       - uses: pnpm/action-setup@v4
@@ -109,6 +111,10 @@ jobs:
         run: bash deploy/check.sh ports
       - name: Browser tests through Caddy
         run: pnpm --filter e2e e2e
+      - name: A reset leaves the system working
+        run: pnpm --filter e2e demo-reset
+        env:
+          E2E_RESET_COMMAND: sudo bash /opt/depot/reset.sh
       - name: Everything fits in memory
         run: bash deploy/check.sh memory
       - name: A forged address does not get around the sign-in limit
