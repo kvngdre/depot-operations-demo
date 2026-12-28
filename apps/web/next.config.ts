@@ -17,6 +17,14 @@ const securityHeaders = [
 
 const config: NextConfig = {
   headers: () => Promise.resolve([{ source: '/:path*', headers: securityHeaders }]),
+  // Passes live connections on to the API, which has no public address. Fixed when the app is built.
+  rewrites: () =>
+    Promise.resolve([
+      {
+        source: '/live',
+        destination: `${process.env.API_INTERNAL_URL ?? 'http://localhost:3001'}/live`,
+      },
+    ]),
   // A self-contained server build keeps the Docker image small.
   output: 'standalone',
   outputFileTracingRoot: join(import.meta.dirname, '../..'),

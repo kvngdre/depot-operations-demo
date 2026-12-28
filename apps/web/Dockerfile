@@ -1,7 +1,8 @@
 # Build from the repository root: docker build -f apps/web/Dockerfile .
 FROM node:24-alpine AS build
 WORKDIR /repo
-ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js fixes the address for live updates when it builds.
+ENV NEXT_TELEMETRY_DISABLED=1 API_INTERNAL_URL=http://api:3001
 RUN npm install --global pnpm@10.28.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
 COPY apps/web/package.json apps/web/
