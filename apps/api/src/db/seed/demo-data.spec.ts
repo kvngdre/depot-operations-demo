@@ -36,6 +36,9 @@ describe.each([
       Math.max(...rows.map((row) => row.occurredAt.getTime()));
     expect(latest(data.movements)).toBeLessThanOrEqual(now.getTime());
     expect(latest(data.orderEvents)).toBeLessThanOrEqual(now.getTime());
+    expect(
+      latest(data.movements.map((row) => ({ occurredAt: row.enteredAt! }))),
+    ).toBeLessThanOrEqual(now.getTime());
     expect(latest(data.auditLog)).toBeLessThanOrEqual(now.getTime());
   });
 
@@ -59,6 +62,22 @@ describe.each([
         .reduce((litres, volume) => litres + volume, 0);
       expect(book).toBeGreaterThanOrEqual(reserved);
     }
+  });
+
+  it('has one tank with small shortages that pass one by one but add up', () => {
+    const totals = data.tanks.map((tank) => {
+      const last = data.reconciliations.filter((row) => row.tankId === tank.id).slice(-10);
+      return {
+        code: tank.code,
+        allShort: last.every((row) => row.varianceLitres < 0),
+        allPassed: last.every((row) => Math.abs(row.varianceLitres) <= row.toleranceLitres),
+        total: last.reduce((litres, row) => litres + row.varianceLitres, 0),
+        tolerance: tank.toleranceLitres,
+      };
+    });
+    const leaking = totals.filter((tank) => tank.allShort && tank.allPassed);
+    expect(leaking.map((tank) => tank.code)).toEqual(['TK-04']);
+    expect(-leaking[0]!.total).toBeGreaterThan(5 * leaking[0]!.tolerance);
   });
 
   it('keeps every tank between empty and full after every movement', () => {

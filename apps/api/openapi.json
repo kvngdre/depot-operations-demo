@@ -162,7 +162,9 @@
                 "visit.dispatched",
                 "visit.cancelled",
                 "stock.moved",
+                "receipt.corrected",
                 "tank.dipped",
+                "tank.dip_replaced",
                 "reconciliation.closed"
               ]
             }
@@ -577,7 +579,7 @@
             "description": "Not signed in"
           },
           "403": {
-            "description": "Allowed roles: ADMIN, OPERATIONS"
+            "description": "Allowed roles: ADMIN, OPERATIONS, FINANCE"
           }
         },
         "security": [
@@ -885,6 +887,241 @@
         ],
         "tags": [
           "catalogue"
+        ]
+      }
+    },
+    "/stock/movements": {
+      "get": {
+        "operationId": "MovementsController_list",
+        "parameters": [
+          {
+            "name": "tankId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` from the previous page",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN, OPERATIONS, FINANCE"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/stock/receipts": {
+      "post": {
+        "operationId": "MovementsController_recordReceipt",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReceiptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Every movement written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MovementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: OPERATIONS"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/stock/receipts/{id}/correct": {
+      "post": {
+        "operationId": "MovementsController_correctReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectReceiptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every movement written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MovementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN"
+          },
+          "404": {
+            "description": "Receipt not found"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/stock/adjustments": {
+      "post": {
+        "operationId": "MovementsController_recordAdjustment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAdjustmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovementResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "stock"
         ]
       }
     },
@@ -1574,6 +1811,327 @@
           "visits"
         ]
       }
+    },
+    "/reconciliations": {
+      "get": {
+        "operationId": "ReconciliationController_list",
+        "parameters": [
+          {
+            "name": "tankId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ReconciliationStatus"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` from the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN, OPERATIONS, FINANCE"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "reconciliation"
+        ]
+      },
+      "post": {
+        "operationId": "ReconciliationController_dip",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDipRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: OPERATIONS"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
+    "/reconciliations/running-variance": {
+      "get": {
+        "operationId": "ReconciliationController_runningVariance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunningVariance"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN, OPERATIONS, FINANCE"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
+    "/reconciliations/{id}": {
+      "get": {
+        "operationId": "ReconciliationController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN, OPERATIONS, FINANCE"
+          },
+          "404": {
+            "description": "Reconciliation not found"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
+    "/reconciliations/{id}/close": {
+      "post": {
+        "operationId": "ReconciliationController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseReconciliationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: ADMIN"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "reconciliation"
+        ]
+      }
+    },
+    "/reconciliations/{id}/replace": {
+      "post": {
+        "operationId": "ReconciliationController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceDipRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new reading",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Allowed roles: OPERATIONS"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "tags": [
+          "reconciliation"
+        ]
+      }
     }
   },
   "info": {
@@ -1994,9 +2552,13 @@
             "type": "integer",
             "description": "Held for trucks that are loading now"
           },
+          "shortageLitres": {
+            "type": "integer",
+            "description": "Missing according to dips that are waiting for approval"
+          },
           "availableLitres": {
             "type": "integer",
-            "description": "Book stock minus reserved stock"
+            "description": "Book stock minus reserved and missing stock"
           }
         },
         "required": [
@@ -2009,6 +2571,7 @@
           "active",
           "bookLitres",
           "reservedLitres",
+          "shortageLitres",
           "availableLitres"
         ]
       },
@@ -2139,6 +2702,277 @@
           "id",
           "code",
           "active"
+        ]
+      },
+      "MovementType": {
+        "type": "string",
+        "enum": [
+          "OPENING",
+          "RECEIPT",
+          "LOADING",
+          "ADJUSTMENT",
+          "RECONCILIATION",
+          "REVERSAL",
+          "OFFSET"
+        ]
+      },
+      "ListedMovement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tank": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MovementType"
+              }
+            ]
+          },
+          "litres": {
+            "type": "integer",
+            "description": "Positive adds stock, negative removes it"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it happened"
+          },
+          "enteredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it was entered"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "description": "Delivery note number"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderReference": {
+            "type": "string",
+            "nullable": true,
+            "description": "For a loading, its order"
+          },
+          "relatesToId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The movement this one reverses, offsets or corrects"
+          },
+          "countedByDipId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The dip that had measured this before it was entered. No period counts it."
+          },
+          "reversed": {
+            "type": "boolean",
+            "description": "A later entry cancels this one"
+          }
+        },
+        "required": [
+          "id",
+          "tankId",
+          "tank",
+          "type",
+          "litres",
+          "occurredAt",
+          "enteredAt",
+          "recordedBy",
+          "reference",
+          "reason",
+          "orderReference",
+          "relatesToId",
+          "countedByDipId",
+          "reversed"
+        ]
+      },
+      "MovementPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedMovement"
+            }
+          },
+          "nextCursor": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RecordReceiptRequest": {
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "litres": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reference": {
+            "type": "string",
+            "example": "GRN-1042",
+            "maxLength": 60,
+            "description": "Delivery note number"
+          },
+          "occurredAt": {
+            "type": "string",
+            "example": "2026-03-10T09:00:00+01:00",
+            "description": "When the fuel was delivered. Not in the future."
+          }
+        },
+        "required": [
+          "tankId",
+          "litres",
+          "reference",
+          "occurredAt"
+        ]
+      },
+      "MovementResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tank": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MovementType"
+              }
+            ]
+          },
+          "litres": {
+            "type": "integer",
+            "description": "Positive adds stock, negative removes it"
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it happened"
+          },
+          "enteredAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it was entered"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "description": "Delivery note number"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderReference": {
+            "type": "string",
+            "nullable": true,
+            "description": "For a loading, its order"
+          },
+          "relatesToId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The movement this one reverses, offsets or corrects"
+          },
+          "countedByDipId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The dip that had measured this before it was entered. No period counts it."
+          }
+        },
+        "required": [
+          "id",
+          "tankId",
+          "tank",
+          "type",
+          "litres",
+          "occurredAt",
+          "enteredAt",
+          "recordedBy",
+          "reference",
+          "reason",
+          "orderReference",
+          "relatesToId",
+          "countedByDipId"
+        ]
+      },
+      "CorrectReceiptRequest": {
+        "type": "object",
+        "properties": {
+          "litres": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The right volume, or 0 if there was no such delivery"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "litres",
+          "reason"
+        ]
+      },
+      "RecordAdjustmentRequest": {
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "litres": {
+            "type": "integer",
+            "description": "Negative removes stock. Not zero."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "occurredAt": {
+            "type": "string",
+            "example": "2026-03-10T09:00:00+01:00",
+            "description": "When it happened. After the latest dip, and not in the future."
+          }
+        },
+        "required": [
+          "tankId",
+          "litres",
+          "reason",
+          "occurredAt"
         ]
       },
       "OrderStatus": {
@@ -2538,6 +3372,374 @@
         },
         "required": [
           "loadedLitres"
+        ]
+      },
+      "ReconciliationStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "CLOSED",
+          "REPLACED"
+        ]
+      },
+      "ReconciliationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tank": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReconciliationStatus"
+              }
+            ]
+          },
+          "dippedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the tank was measured"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the reading was entered"
+          },
+          "dippedBy": {
+            "type": "string"
+          },
+          "openingLitres": {
+            "type": "integer"
+          },
+          "receiptsLitres": {
+            "type": "integer"
+          },
+          "loadingsLitres": {
+            "type": "integer"
+          },
+          "adjustmentsLitres": {
+            "type": "integer"
+          },
+          "expectedLitres": {
+            "type": "integer",
+            "description": "Opening plus receipts, minus loadings, plus adjustments"
+          },
+          "measuredLitres": {
+            "type": "integer"
+          },
+          "varianceLitres": {
+            "type": "integer",
+            "description": "Measured minus expected"
+          },
+          "toleranceLitres": {
+            "type": "integer",
+            "description": "The tank’s tolerance when it was dipped"
+          },
+          "flagged": {
+            "type": "boolean",
+            "description": "The variance is larger than the tolerance"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null if it closed automatically"
+          },
+          "replacesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replacementReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "replacedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tankId",
+          "tank",
+          "status",
+          "dippedAt",
+          "recordedAt",
+          "dippedBy",
+          "openingLitres",
+          "receiptsLitres",
+          "loadingsLitres",
+          "adjustmentsLitres",
+          "expectedLitres",
+          "measuredLitres",
+          "varianceLitres",
+          "toleranceLitres",
+          "flagged",
+          "reason",
+          "closedAt",
+          "closedBy",
+          "replacesId",
+          "replacementReason",
+          "replacedById"
+        ]
+      },
+      "ReconciliationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationResponse"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RunningVariance": {
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tank": {
+            "type": "string"
+          },
+          "periods": {
+            "type": "integer",
+            "description": "At most 10. Replaced readings are left out."
+          },
+          "shortPeriods": {
+            "type": "integer",
+            "description": "How many of those periods were short"
+          },
+          "totalLitres": {
+            "type": "integer",
+            "description": "Total variance over those periods"
+          }
+        },
+        "required": [
+          "tankId",
+          "tank",
+          "periods",
+          "shortPeriods",
+          "totalLitres"
+        ]
+      },
+      "ReconciliationDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tank": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReconciliationStatus"
+              }
+            ]
+          },
+          "dippedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the tank was measured"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the reading was entered"
+          },
+          "dippedBy": {
+            "type": "string"
+          },
+          "openingLitres": {
+            "type": "integer"
+          },
+          "receiptsLitres": {
+            "type": "integer"
+          },
+          "loadingsLitres": {
+            "type": "integer"
+          },
+          "adjustmentsLitres": {
+            "type": "integer"
+          },
+          "expectedLitres": {
+            "type": "integer",
+            "description": "Opening plus receipts, minus loadings, plus adjustments"
+          },
+          "measuredLitres": {
+            "type": "integer"
+          },
+          "varianceLitres": {
+            "type": "integer",
+            "description": "Measured minus expected"
+          },
+          "toleranceLitres": {
+            "type": "integer",
+            "description": "The tank’s tolerance when it was dipped"
+          },
+          "flagged": {
+            "type": "boolean",
+            "description": "The variance is larger than the tolerance"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "closedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null if it closed automatically"
+          },
+          "replacesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replacementReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "replacedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "movements": {
+            "description": "The movements this period counted",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovementResponse"
+            }
+          },
+          "lateEntries": {
+            "description": "Entered after the dip that had measured them. They add up to zero.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovementResponse"
+            }
+          },
+          "corrections": {
+            "description": "What closing this period added to the ledger, and any reversal of it",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovementResponse"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tankId",
+          "tank",
+          "status",
+          "dippedAt",
+          "recordedAt",
+          "dippedBy",
+          "openingLitres",
+          "receiptsLitres",
+          "loadingsLitres",
+          "adjustmentsLitres",
+          "expectedLitres",
+          "measuredLitres",
+          "varianceLitres",
+          "toleranceLitres",
+          "flagged",
+          "reason",
+          "closedAt",
+          "closedBy",
+          "replacesId",
+          "replacementReason",
+          "replacedById",
+          "movements",
+          "lateEntries",
+          "corrections"
+        ]
+      },
+      "RecordDipRequest": {
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measuredLitres": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "tankId",
+          "measuredLitres"
+        ]
+      },
+      "CloseReconciliationRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReplaceDipRequest": {
+        "type": "object",
+        "properties": {
+          "measuredLitres": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The right reading for the same dip"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "measuredLitres",
+          "reason"
         ]
       }
     }

@@ -10,6 +10,12 @@ const LINKS: { href: string; label: string; roles: UserRole[] }[] = [
   { href: '/', label: 'Home', roles: ['ADMIN', 'OPERATIONS', 'FINANCE', 'CUSTOMER'] },
   { href: '/orders', label: 'Orders', roles: ['ADMIN', 'OPERATIONS', 'FINANCE', 'CUSTOMER'] },
   { href: '/schedule', label: 'Schedule', roles: ['ADMIN', 'OPERATIONS'] },
+  { href: '/stock', label: 'Stock', roles: ['ADMIN', 'OPERATIONS', 'FINANCE'] },
+  {
+    href: '/reconciliation',
+    label: 'Reconciliation',
+    roles: ['ADMIN', 'OPERATIONS', 'FINANCE'],
+  },
   { href: '/audit', label: 'Audit log', roles: ['ADMIN'] },
 ];
 

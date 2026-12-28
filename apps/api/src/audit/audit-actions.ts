@@ -23,7 +23,9 @@ export const AUDIT_ACTIONS = [
   'visit.dispatched',
   'visit.cancelled',
   'stock.moved',
+  'receipt.corrected',
   'tank.dipped',
+  'tank.dip_replaced',
   'reconciliation.closed',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

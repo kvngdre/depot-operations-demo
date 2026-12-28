@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Details, Section } from '@/components/section';
 import { OrderBadge, VisitBadge } from '@/components/status';
 import { callApi, getJson, requireUser } from '@/lib/api';
 import type {
@@ -108,31 +108,6 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
         </Section>
       </div>
     </>
-  );
-}
-
-function Section(props: { title: string; badge?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="card p-4 sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold">{props.title}</h2>
-        {props.badge}
-      </div>
-      {props.children}
-    </section>
-  );
-}
-
-function Details({ rows }: { rows: (readonly [string, string])[] }) {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-      {rows.map(([name, value]) => (
-        <div key={name} className="contents">
-          <dt className="text-slate-600">{name}</dt>
-          <dd className="font-medium">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

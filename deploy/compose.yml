@@ -1,0 +1,121 @@
+# The deployed system. It only pulls ready-made images: there is nothing here to build.
+# Settings come from .env beside this file, which setup.sh writes on the server.
+name: depot
+
+x-app: &app
+  pull_policy: ${PULL_POLICY:-always}
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+x-api: &api
+  <<: *app
+  image: ghcr.io/kvngdre/depot-operations-demo/api:${IMAGE_TAG:-latest}
+  networks: [back]
+
+services:
+  proxy:
+    <<: *app
+    image: caddy:2-alpine
+    pull_policy: missing
+    mem_limit: 128m
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    # The only published ports in the system.
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [front]
+    depends_on:
+      web: { condition: service_healthy }
+
+  web:
+    <<: *app
+    image: ghcr.io/kvngdre/depot-operations-demo/web:${IMAGE_TAG:-latest}
+    mem_limit: 384m
+    environment:
+      API_INTERNAL_URL: http://api:3001
+      NODE_OPTIONS: --max-old-space-size=256
+    networks:
+      front:
+      # A fixed address, so the API can trust this one and nothing else.
+      back: { ipv4_address: 172.30.1.10 }
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000/login']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    <<: *api
+    mem_limit: 384m
+    environment:
+      DATABASE_URL: postgres://depot_app:${APP_DB_PASSWORD:?}@db:5432/depot
+      PORT: '3001'
+      DEMO_MODE: 'true'
+      # Only the web app, which passes on the address it was given by Caddy.
+      TRUSTED_PROXIES: 172.30.1.10
+      NODE_OPTIONS: --max-old-space-size=256
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/health']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    <<: *api
+    restart: 'no'
+    mem_limit: 256m
+    command: ['node', 'dist/db/migrate.cli.js']
+    environment:
+      DATABASE_URL: postgres://depot_app:${APP_DB_PASSWORD:?}@db:5432/depot
+      MIGRATION_DATABASE_URL: postgres://depot_owner:${OWNER_DB_PASSWORD:?}@db:5432/depot
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    <<: *api
+    restart: 'no'
+    mem_limit: 256m
+    command: ['node', 'dist/db/seed/seed.cli.js', '--if-empty']
+    environment:
+      MIGRATION_DATABASE_URL: postgres://depot_owner:${OWNER_DB_PASSWORD:?}@db:5432/depot
+      DEMO_MODE: 'true'
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  db:
+    <<: *app
+    image: postgres:16-alpine
+    pull_policy: missing
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: depot_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?}
+      POSTGRES_DB: depot
+    volumes: ['db-data:/var/lib/postgresql/data']
+    networks: [back]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'depot_owner', '-d', 'depot']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+networks:
+  front:
+  # No way in from outside, and no way out to the internet.
+  back:
+    internal: true
+    ipam:
+      config: [{ subnet: 172.30.1.0/24 }]
+
+volumes:
+  db-data:
+  caddy-data:

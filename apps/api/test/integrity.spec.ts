@@ -26,6 +26,7 @@ describe('rules enforced by the database', () => {
   let app: { db: Database; pool: Pool };
   let owner: { db: Database; pool: Pool };
   let userId: string;
+  let approverId: string;
   let customerId: string;
   let productId: string;
   let tankId: string;
@@ -52,6 +53,12 @@ describe('rules enforced by the database', () => {
       await db
         .insert(s.users)
         .values({ email: `${tag}@test.example`, name: 'Test', passwordHash: '!', role: 'ADMIN' })
+        .returning(),
+    ).id;
+    approverId = only(
+      await db
+        .insert(s.users)
+        .values({ email: `2-${tag}@test.example`, name: 'Two', passwordHash: '!', role: 'ADMIN' })
         .returning(),
     ).id;
     productId = only(
@@ -187,6 +194,22 @@ describe('rules enforced by the database', () => {
       );
     });
 
+    it('rejects a reversal that does not match, and a second one', async () => {
+      const [original] = await add({ litres: 50 }).returning();
+      const reverse = (litres: number) =>
+        add({ type: 'REVERSAL', litres, relatesToId: original!.id });
+      expect(await rejection(add({ type: 'REVERSAL', litres: -50 }))).toBe(RESTRICT_VIOLATION);
+      expect(await rejection(reverse(-49))).toBe(RESTRICT_VIOLATION);
+      await reverse(-50);
+      expect(await rejection(reverse(-50))).toBe('stock_movements_related_once');
+    });
+
+    it('rejects an offset that names no movement or dip, and an event from the future', async () => {
+      expect(await rejection(add({ type: 'OFFSET', litres: -5 }))).toBe('stock_movements_related');
+      const occurredAt = new Date(Date.now() + 60_000);
+      expect(await rejection(add({ occurredAt }))).toBe('stock_movements_not_in_future');
+    });
+
     it('rejects an adjustment without a reason', async () => {
       expect(await rejection(add({ type: 'ADJUSTMENT', litres: -5, reason: ' ' }))).toBe(
         'stock_movements_adjustment_reason',
@@ -234,11 +257,75 @@ describe('rules enforced by the database', () => {
       const close = (reason: string | null) =>
         app.db
           .update(s.reconciliations)
-          .set({ status: 'CLOSED', closedAt: at(12), closedBy: userId, reason })
+          .set({ status: 'CLOSED', closedAt: at(12), closedBy: approverId, reason })
           .where(eq(s.reconciliations.id, row!.id));
       expect(await rejection(close(null))).toBe('reconciliations_flagged_needs_reason');
       expect(await rejection(close('  '))).toBe('reconciliations_flagged_needs_reason');
       await expect(close('Meter under-read, recalibrated')).resolves.toBeDefined();
+    });
+
+    describe('once recorded', () => {
+      const closed = { status: 'CLOSED', closedAt: at(12), reason: 'Recalibrated' } as const;
+      const set = (id: string, values: Partial<typeof s.reconciliations.$inferInsert>) =>
+        owner.db.update(s.reconciliations).set(values).where(eq(s.reconciliations.id, id));
+
+      // Run as the owner, which has every permission, so only the trigger can refuse.
+      it('keeps its figures and its reason, whoever asks and whatever its status', async () => {
+        const [row] = await dip();
+        const { id } = row!;
+        const figures = { measuredLitres: 1_000, varianceLitres: -100 };
+        expect(await rejection(set(id, figures))).toBe(RESTRICT_VIOLATION);
+        // An allowed change of status must not carry a change of figures with it.
+        const closing = { ...closed, closedBy: approverId };
+        expect(await rejection(set(id, { ...closing, ...figures }))).toBe(RESTRICT_VIOLATION);
+        await set(id, closing);
+        expect(await rejection(set(id, { status: 'REPLACED', ...figures }))).toBe(
+          RESTRICT_VIOLATION,
+        );
+        expect(await rejection(set(id, figures))).toBe(RESTRICT_VIOLATION);
+        expect(await rejection(set(id, { reason: 'Something else' }))).toBe(RESTRICT_VIOLATION);
+        expect(await rejection(set(id, { status: 'REPLACED', reason: 'x' }))).toBe(
+          RESTRICT_VIOLATION,
+        );
+        const remove = owner.db.delete(s.reconciliations).where(eq(s.reconciliations.id, id));
+        expect(await rejection(remove)).toBe(RESTRICT_VIOLATION);
+      });
+
+      it('only moves forward: open to closed, and either to replaced', async () => {
+        const [row] = await dip();
+        const { id } = row!;
+        await set(id, { ...closed, closedBy: approverId });
+        const reopen = { status: 'OPEN', closedAt: null, closedBy: null, reason: null } as const;
+        expect(await rejection(set(id, reopen))).toBe(RESTRICT_VIOLATION);
+        await set(id, { status: 'REPLACED' });
+        for (const values of [reopen, { status: 'CLOSED' } as const]) {
+          expect(await rejection(set(id, values))).toBe(RESTRICT_VIOLATION);
+        }
+      });
+
+      it('cannot be closed by whoever recorded it, or an earlier reading of it', async () => {
+        const [first] = await dip();
+        const own = { ...closed, closedBy: userId };
+        expect(await rejection(set(first!.id, own))).toBe(RESTRICT_VIOLATION);
+        await set(first!.id, { status: 'REPLACED' });
+        const [second] = await dip({
+          dippedBy: approverId,
+          replacesId: first!.id,
+          replacementReason: 'Misread',
+        });
+        expect(await rejection(set(second!.id, own))).toBe(RESTRICT_VIOLATION);
+      });
+
+      it('has one replacement at most, which cannot close by itself', async () => {
+        const [first] = await dip();
+        const next = { replacesId: first!.id, replacementReason: 'Misread' };
+        const quiet = { measuredLitres: 1_100, varianceLitres: 0, status: 'CLOSED' as const };
+        expect(await rejection(dip({ ...next, ...quiet, closedAt: new Date() }))).toBe(
+          'reconciliations_replacement',
+        );
+        await dip(next);
+        expect(await rejection(dip(next))).toBe('reconciliations_replaced_once');
+      });
     });
 
     it('does not let the API role rewrite the measured figures', async () => {

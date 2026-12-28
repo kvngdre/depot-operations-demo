@@ -11,8 +11,8 @@ interface Expected {
   before: object | null;
   after: object;
 }
-/** Covered in users.spec.ts, or not built until Milestone 4. */
-type Elsewhere = `user.${string}` | 'tank.dipped' | 'reconciliation.closed';
+/** Covered in users.spec.ts. */
+type Elsewhere = `user.${string}`;
 
 const created = async (depot: Depot, path: string, body: object) =>
   ((await depot.post('ADMIN', path, body).expect(201)).body as { id: string }).id;
@@ -159,6 +159,66 @@ const CASES: Record<Exclude<AuditAction, Elsewhere>, (depot: Depot) => Promise<E
       by: 'OPERATIONS',
       before: null,
       after: { type: 'LOADING', litres: -40_000, tank: tank.code, order: orderReference },
+    };
+  },
+  'receipt.corrected': async (depot) => {
+    const tank = await depot.tank(0);
+    const response = await depot.receipt(tank.id, 33_000).expect(201);
+    const [receipt] = response.body as { id: number }[];
+    await depot.correctReceipt(receipt!.id, 30_000).expect(200);
+    return {
+      entityId: String(receipt!.id),
+      entityType: 'stock_movement',
+      by: 'ADMIN',
+      before: { litres: 33_000 },
+      after: { litres: 30_000, reason: 'Misread note' },
+    };
+  },
+  'tank.dipped': async (depot) => {
+    const tank = await depot.tank(1_000);
+    const { id, dippedAt } = await depot.dipped(tank.id, 800);
+    return {
+      entityId: id,
+      entityType: 'reconciliation',
+      by: 'OPERATIONS',
+      before: null,
+      after: {
+        tank: tank.code,
+        dippedAt,
+        measuredLitres: 800,
+        expectedLitres: 1_000,
+        varianceLitres: -200,
+        status: 'OPEN',
+      },
+    };
+  },
+  'tank.dip_replaced': async (depot) => {
+    const tank = await depot.tank(1_000);
+    const { id } = await depot.dipped(tank.id, 800);
+    await depot.replaceDip(id, 990).expect(200);
+    return {
+      entityId: id,
+      entityType: 'reconciliation',
+      by: 'OPERATIONS',
+      before: { status: 'OPEN', measuredLitres: 800 },
+      after: { status: 'REPLACED', tank: tank.code, measuredLitres: 990, reason: 'Misread' },
+    };
+  },
+  'reconciliation.closed': async (depot) => {
+    const tank = await depot.tank(1_000);
+    const { id } = await depot.dipped(tank.id, 800);
+    await depot.close(id).expect(200);
+    return {
+      entityId: id,
+      entityType: 'reconciliation',
+      by: 'ADMIN',
+      before: { status: 'OPEN' },
+      after: {
+        status: 'CLOSED',
+        tank: tank.code,
+        varianceLitres: -200,
+        reason: 'Meter under-read',
+      },
     };
   },
 };

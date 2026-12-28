@@ -65,3 +65,9 @@ export function lagosDayStart(day: string, plusDays = 0): string | undefined {
   if (Number.isNaN(start)) return undefined;
   return new Date(start + plusDays * 86_400_000).toISOString();
 }
+
+/** Always with a sign, so a shortage never depends on colour. Uses a real minus, not a hyphen. */
+export function formatSigned(value: number): string {
+  const sign = value < 0 ? '−' : value > 0 ? '+' : '';
+  return `${sign}${Math.abs(value).toLocaleString('en-GB')}`;
+}

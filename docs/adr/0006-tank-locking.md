@@ -1,6 +1,6 @@
 # 0006: Locking a tank before changing its stock
 
-**Status:** accepted. Implemented for loadings in Milestone 3. Milestone 4 extends it to receipts, adjustments and corrections.
+**Status:** accepted. Used by loadings, receipts, adjustments, dips and corrections.
 
 ## Context
 
@@ -15,8 +15,8 @@ Two things can go wrong when trucks share a tank. Both are races.
 2. **Set `READ COMMITTED` explicitly on the transaction.** Each statement then sees everything committed before it started. The correctness of the sum depends on this, so it is not left to the server's default.
 3. **Use one function for all stock writes.** Loadings, receipts, adjustments and reconciliation corrections all go through it. A write that skipped the lock would not be protected.
 4. **Take locks in a fixed order:** order, visit, then tank. Transactions that take the same locks in the same order cannot deadlock each other.
-5. **Reserve stock when loading starts.** Under the tank lock, available stock is the ledger total minus the ordered volumes of other visits that are `LOADING` from that tank. If the order does not fit, loading is refused with `409` and the visit stays `ARRIVED`.
-6. **Check again when the load is recorded.** Under the same lock, the load must fit within the ledger total. Stock can fall after loading starts, for example through an adjustment.
+5. **Reserve stock when loading starts.** Under the tank lock, available stock is the ledger total minus the ordered volumes of other visits that are `LOADING` from that tank, and minus any open shortage ([0007](0007-reconciliation.md)). If the order does not fit, loading is refused with `409` and the visit stays `ARRIVED`.
+6. **Check again when the load is recorded.** Under the same lock, the load must fit within the ledger total. Adjustments and corrections cannot take reserved stock, so this is a second line of defence.
 
 ### The reservation is the visit's status
 

@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "forged-address": "playwright test --config forged-address.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

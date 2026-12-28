@@ -32,7 +32,9 @@ export const AUDIT_ACTIONS = all<NonNullable<Query['action']>>()([
   'visit.dispatched',
   'visit.cancelled',
   'stock.moved',
+  'receipt.corrected',
   'tank.dipped',
+  'tank.dip_replaced',
   'reconciliation.closed',
 ]);
 

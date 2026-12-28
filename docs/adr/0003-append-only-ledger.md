@@ -22,4 +22,6 @@ Admin may close a variance after later movements have been recorded. The correct
 
 - A balance can never disagree with its history, because it is calculated from it.
 - The sum gets slower as a tank's history grows. An index covers it, and a real system would add periodic balance snapshots.
-- Until a flagged variance is closed, book stock still includes the error.
+- Until a flagged variance is closed, book stock still includes the error. An open shortage is therefore held back from available stock.
+
+Late entries, wrong receipts and wrong dips are covered in [0007](0007-reconciliation.md).

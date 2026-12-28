@@ -4,7 +4,9 @@ import type request from 'supertest';
 import type { Role } from '../src/auth/access.decorators';
 import { createDatabase } from '../src/db/client';
 import * as s from '../src/db/schema';
+import type { TankResponse } from '../src/catalogue/catalogue.dto';
 import type { OrderDetail } from '../src/orders/orders.dto';
+import type { ReconciliationDetail } from '../src/reconciliation/reconciliation.dto';
 import type { VisitResponse } from '../src/visits/visits.dto';
 import { type Api, resetTestData, startApi } from './api-harness';
 import { TEST_OWNER_URL } from './database-urls';
@@ -66,12 +68,16 @@ export async function startDepot(options?: Parameters<typeof startApi>[0]) {
         .insert(s.tanks)
         .values({ code: tag(), productId, capacityLitres: 1_000_000, toleranceLitres: 100 })
         .returning();
-      await db
-        .insert(s.stockMovements)
-        .values({ tankId: tank!.id, type: 'OPENING', litres, recordedBy: ids.ADMIN });
+      await db.insert(s.stockMovements).values({
+        tankId: tank!.id,
+        type: 'OPENING',
+        litres,
+        recordedBy: ids.ADMIN,
+        occurredAt: new Date(Date.now() - 24 * HOUR),
+      });
       return tank!;
     },
-    /** Changes stock behind the API's back, as an adjustment will in a later milestone. */
+    /** Changes stock behind the API's back, without any of its checks. */
     adjust: (tankId: string, litres: number) =>
       db.insert(s.stockMovements).values({
         tankId,
@@ -80,6 +86,36 @@ export async function startDepot(options?: Parameters<typeof startApi>[0]) {
         reason: 'Test',
         recordedBy: ids.ADMIN,
       }),
+    receipt: (tankId: string, litres: number, occurredAt = new Date()) =>
+      post('OPERATIONS', '/stock/receipts', {
+        tankId,
+        litres,
+        reference: 'GRN-1',
+        occurredAt: occurredAt.toISOString(),
+      }),
+    correctReceipt: (id: number, litres: number) =>
+      post('ADMIN', `/stock/receipts/${id}/correct`, { litres, reason: 'Misread note' }),
+    adjustment: (tankId: string, litres: number, occurredAt = new Date()) =>
+      post('ADMIN', '/stock/adjustments', {
+        tankId,
+        litres,
+        reason: 'Spill at bay 2',
+        occurredAt: occurredAt.toISOString(),
+      }),
+    dip: (tankId: string, measuredLitres: number) =>
+      post('OPERATIONS', '/reconciliations', { tankId, measuredLitres }),
+    dipped: async (tankId: string, measuredLitres: number) =>
+      (await depot.dip(tankId, measuredLitres).expect(201)).body as ReconciliationDetail,
+    close: (id: string, reason = 'Meter under-read') =>
+      post('ADMIN', `/reconciliations/${id}/close`, { reason }),
+    replaceDip: (id: string, measuredLitres: number) =>
+      post('OPERATIONS', `/reconciliations/${id}/replace`, { measuredLitres, reason: 'Misread' }),
+    period: async (id: string) =>
+      (await get('FINANCE', `/reconciliations/${id}`).expect(200)).body as ReconciliationDetail,
+    tankFigures: async (tankId: string) => {
+      const response = await get('FINANCE', '/tanks').expect(200);
+      return (response.body as TankResponse[]).find((row) => row.id === tankId)!;
+    },
     stock: async (tankId: string) => {
       const rows = await db
         .select()

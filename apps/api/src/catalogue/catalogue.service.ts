@@ -8,7 +8,7 @@ import type { Database, Transaction } from '../db/client';
 import { DB } from '../db/database.module';
 import { readCommitted } from '../db/read-committed';
 import { bays, products, tanks, trucks, truckVisits } from '../db/schema';
-import { bookLitres, reservedLitres, StockService } from '../stock/stock.service';
+import { bookLitres, reservedLitres, shortageLitres, StockService } from '../stock/stock.service';
 import type {
   BayResponse,
   CreateProductRequest,
@@ -96,12 +96,16 @@ export class CatalogueService {
         active: tanks.active,
         bookLitres,
         reservedLitres,
+        shortageLitres,
       })
       .from(tanks)
       .innerJoin(products, eq(products.id, tanks.productId))
       .where(where)
       .orderBy(asc(tanks.code));
-    return rows.map((row) => ({ ...row, availableLitres: row.bookLitres - row.reservedLitres }));
+    return rows.map((row) => ({
+      ...row,
+      availableLitres: row.bookLitres - row.reservedLitres - row.shortageLitres,
+    }));
   }
 
   async createTank(actorId: string, request: CreateTankRequest): Promise<TankResponse> {

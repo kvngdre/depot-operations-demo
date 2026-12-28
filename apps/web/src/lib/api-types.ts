@@ -244,6 +244,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MovementsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MovementsController_recordReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/receipts/{id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MovementsController_correctReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MovementsController_recordAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders": {
         parameters: {
             query?: never;
@@ -420,6 +484,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReconciliationController_list"];
+        put?: never;
+        post: operations["ReconciliationController_dip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reconciliations/running-variance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReconciliationController_runningVariance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reconciliations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReconciliationController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reconciliations/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReconciliationController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reconciliations/{id}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReconciliationController_replace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -548,7 +692,9 @@ export interface components {
             bookLitres: number;
             /** @description Held for trucks that are loading now */
             reservedLitres: number;
-            /** @description Book stock minus reserved stock */
+            /** @description Missing according to dips that are waiting for approval */
+            shortageLitres: number;
+            /** @description Book stock minus reserved and missing stock */
             availableLitres: number;
         };
         CreateTankRequest: {
@@ -588,6 +734,111 @@ export interface components {
             id: string;
             code: string;
             active: boolean;
+        };
+        /** @enum {string} */
+        MovementType: "OPENING" | "RECEIPT" | "LOADING" | "ADJUSTMENT" | "RECONCILIATION" | "REVERSAL" | "OFFSET";
+        ListedMovement: {
+            id: number;
+            /** Format: uuid */
+            tankId: string;
+            tank: string;
+            type: components["schemas"]["MovementType"];
+            /** @description Positive adds stock, negative removes it */
+            litres: number;
+            /**
+             * Format: date-time
+             * @description When it happened
+             */
+            occurredAt: string;
+            /**
+             * Format: date-time
+             * @description When it was entered
+             */
+            enteredAt: string;
+            recordedBy: string;
+            /** @description Delivery note number */
+            reference: string | null;
+            reason: string | null;
+            /** @description For a loading, its order */
+            orderReference: string | null;
+            /** @description The movement this one reverses, offsets or corrects */
+            relatesToId: number | null;
+            /**
+             * Format: uuid
+             * @description The dip that had measured this before it was entered. No period counts it.
+             */
+            countedByDipId: string | null;
+            /** @description A later entry cancels this one */
+            reversed: boolean;
+        };
+        MovementPage: {
+            items: components["schemas"]["ListedMovement"][];
+            /** @description Null on the last page */
+            nextCursor: number | null;
+        };
+        RecordReceiptRequest: {
+            /** Format: uuid */
+            tankId: string;
+            litres: number;
+            /**
+             * @description Delivery note number
+             * @example GRN-1042
+             */
+            reference: string;
+            /**
+             * @description When the fuel was delivered. Not in the future.
+             * @example 2026-03-10T09:00:00+01:00
+             */
+            occurredAt: string;
+        };
+        MovementResponse: {
+            id: number;
+            /** Format: uuid */
+            tankId: string;
+            tank: string;
+            type: components["schemas"]["MovementType"];
+            /** @description Positive adds stock, negative removes it */
+            litres: number;
+            /**
+             * Format: date-time
+             * @description When it happened
+             */
+            occurredAt: string;
+            /**
+             * Format: date-time
+             * @description When it was entered
+             */
+            enteredAt: string;
+            recordedBy: string;
+            /** @description Delivery note number */
+            reference: string | null;
+            reason: string | null;
+            /** @description For a loading, its order */
+            orderReference: string | null;
+            /** @description The movement this one reverses, offsets or corrects */
+            relatesToId: number | null;
+            /**
+             * Format: uuid
+             * @description The dip that had measured this before it was entered. No period counts it.
+             */
+            countedByDipId: string | null;
+        };
+        CorrectReceiptRequest: {
+            /** @description The right volume, or 0 if there was no such delivery */
+            litres: number;
+            reason: string;
+        };
+        RecordAdjustmentRequest: {
+            /** Format: uuid */
+            tankId: string;
+            /** @description Negative removes stock. Not zero. */
+            litres: number;
+            reason: string;
+            /**
+             * @description When it happened. After the latest dip, and not in the future.
+             * @example 2026-03-10T09:00:00+01:00
+             */
+            occurredAt: string;
         };
         /** @enum {string} */
         OrderStatus: "PENDING_PAYMENT" | "PAID" | "APPROVED" | "SCHEDULED" | "FULFILLED" | "CANCELLED";
@@ -706,6 +957,127 @@ export interface components {
             /** @description Must equal the ordered volume */
             loadedLitres: number;
         };
+        /** @enum {string} */
+        ReconciliationStatus: "OPEN" | "CLOSED" | "REPLACED";
+        ReconciliationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tankId: string;
+            tank: string;
+            status: components["schemas"]["ReconciliationStatus"];
+            /**
+             * Format: date-time
+             * @description When the tank was measured
+             */
+            dippedAt: string;
+            /**
+             * Format: date-time
+             * @description When the reading was entered
+             */
+            recordedAt: string;
+            dippedBy: string;
+            openingLitres: number;
+            receiptsLitres: number;
+            loadingsLitres: number;
+            adjustmentsLitres: number;
+            /** @description Opening plus receipts, minus loadings, plus adjustments */
+            expectedLitres: number;
+            measuredLitres: number;
+            /** @description Measured minus expected */
+            varianceLitres: number;
+            /** @description The tank’s tolerance when it was dipped */
+            toleranceLitres: number;
+            /** @description The variance is larger than the tolerance */
+            flagged: boolean;
+            reason: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @description Null if it closed automatically */
+            closedBy: string | null;
+            /** Format: uuid */
+            replacesId: string | null;
+            replacementReason: string | null;
+            /** Format: uuid */
+            replacedById: string | null;
+        };
+        ReconciliationPage: {
+            items: components["schemas"]["ReconciliationResponse"][];
+            /** @description Null on the last page */
+            nextCursor: string | null;
+        };
+        RunningVariance: {
+            /** Format: uuid */
+            tankId: string;
+            tank: string;
+            /** @description At most 10. Replaced readings are left out. */
+            periods: number;
+            /** @description How many of those periods were short */
+            shortPeriods: number;
+            /** @description Total variance over those periods */
+            totalLitres: number;
+        };
+        ReconciliationDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tankId: string;
+            tank: string;
+            status: components["schemas"]["ReconciliationStatus"];
+            /**
+             * Format: date-time
+             * @description When the tank was measured
+             */
+            dippedAt: string;
+            /**
+             * Format: date-time
+             * @description When the reading was entered
+             */
+            recordedAt: string;
+            dippedBy: string;
+            openingLitres: number;
+            receiptsLitres: number;
+            loadingsLitres: number;
+            adjustmentsLitres: number;
+            /** @description Opening plus receipts, minus loadings, plus adjustments */
+            expectedLitres: number;
+            measuredLitres: number;
+            /** @description Measured minus expected */
+            varianceLitres: number;
+            /** @description The tank’s tolerance when it was dipped */
+            toleranceLitres: number;
+            /** @description The variance is larger than the tolerance */
+            flagged: boolean;
+            reason: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @description Null if it closed automatically */
+            closedBy: string | null;
+            /** Format: uuid */
+            replacesId: string | null;
+            replacementReason: string | null;
+            /** Format: uuid */
+            replacedById: string | null;
+            /** @description The movements this period counted */
+            movements: components["schemas"]["MovementResponse"][];
+            /** @description Entered after the dip that had measured them. They add up to zero. */
+            lateEntries: components["schemas"]["MovementResponse"][];
+            /** @description What closing this period added to the ledger, and any reversal of it */
+            corrections: components["schemas"]["MovementResponse"][];
+        };
+        RecordDipRequest: {
+            /** Format: uuid */
+            tankId: string;
+            measuredLitres: number;
+        };
+        CloseReconciliationRequest: {
+            reason: string;
+        };
+        ReplaceDipRequest: {
+            /** @description The right reading for the same dip */
+            measuredLitres: number;
+            reason: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -735,6 +1107,13 @@ export type TruckResponse = components['schemas']['TruckResponse'];
 export type CreateTruckRequest = components['schemas']['CreateTruckRequest'];
 export type UpdateTruckRequest = components['schemas']['UpdateTruckRequest'];
 export type BayResponse = components['schemas']['BayResponse'];
+export type MovementType = components['schemas']['MovementType'];
+export type ListedMovement = components['schemas']['ListedMovement'];
+export type MovementPage = components['schemas']['MovementPage'];
+export type RecordReceiptRequest = components['schemas']['RecordReceiptRequest'];
+export type MovementResponse = components['schemas']['MovementResponse'];
+export type CorrectReceiptRequest = components['schemas']['CorrectReceiptRequest'];
+export type RecordAdjustmentRequest = components['schemas']['RecordAdjustmentRequest'];
 export type OrderStatus = components['schemas']['OrderStatus'];
 export type OrderCustomer = components['schemas']['OrderCustomer'];
 export type OrderProduct = components['schemas']['OrderProduct'];
@@ -749,6 +1128,14 @@ export type PlaceOrderRequest = components['schemas']['PlaceOrderRequest'];
 export type VisitResponse = components['schemas']['VisitResponse'];
 export type ScheduleVisitRequest = components['schemas']['ScheduleVisitRequest'];
 export type RecordLoadingRequest = components['schemas']['RecordLoadingRequest'];
+export type ReconciliationStatus = components['schemas']['ReconciliationStatus'];
+export type ReconciliationResponse = components['schemas']['ReconciliationResponse'];
+export type ReconciliationPage = components['schemas']['ReconciliationPage'];
+export type RunningVariance = components['schemas']['RunningVariance'];
+export type ReconciliationDetail = components['schemas']['ReconciliationDetail'];
+export type RecordDipRequest = components['schemas']['RecordDipRequest'];
+export type CloseReconciliationRequest = components['schemas']['CloseReconciliationRequest'];
+export type ReplaceDipRequest = components['schemas']['ReplaceDipRequest'];
 export type $defs = Record<string, never>;
 export interface operations {
     HealthController_check: {
@@ -896,7 +1283,7 @@ export interface operations {
     AuditController_list: {
         parameters: {
             query?: {
-                action?: "user.created" | "user.updated" | "user.permissions_changed" | "product.created" | "product.updated" | "tank.created" | "tank.updated" | "truck.created" | "truck.updated" | "order.placed" | "order.payment_confirmed" | "order.approved" | "order.scheduled" | "order.unscheduled" | "order.fulfilled" | "order.cancelled" | "visit.scheduled" | "visit.arrived" | "visit.loading" | "visit.loaded" | "visit.dispatched" | "visit.cancelled" | "stock.moved" | "tank.dipped" | "reconciliation.closed";
+                action?: "user.created" | "user.updated" | "user.permissions_changed" | "product.created" | "product.updated" | "tank.created" | "tank.updated" | "truck.created" | "truck.updated" | "order.placed" | "order.payment_confirmed" | "order.approved" | "order.scheduled" | "order.unscheduled" | "order.fulfilled" | "order.cancelled" | "visit.scheduled" | "visit.arrived" | "visit.loading" | "visit.loaded" | "visit.dispatched" | "visit.cancelled" | "stock.moved" | "receipt.corrected" | "tank.dipped" | "tank.dip_replaced" | "reconciliation.closed";
                 entityType?: "user" | "product" | "tank" | "truck" | "order" | "truck_visit" | "stock_movement" | "reconciliation";
                 entityId?: string;
                 actorId?: string;
@@ -1211,7 +1598,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Allowed roles: ADMIN, OPERATIONS */
+            /** @description Allowed roles: ADMIN, OPERATIONS, FINANCE */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1481,6 +1868,190 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MovementsController_list: {
+        parameters: {
+            query?: {
+                tankId?: string;
+                /** @description `nextCursor` from the previous page */
+                cursor?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementPage"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN, OPERATIONS, FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MovementsController_recordReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Every movement written */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementResponse"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: OPERATIONS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    MovementsController_correctReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Every movement written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementResponse"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Receipt not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    MovementsController_recordAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordAdjustmentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovementResponse"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
             };
         };
     };
@@ -2015,6 +2586,260 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitResponse"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: OPERATIONS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    ReconciliationController_list: {
+        parameters: {
+            query?: {
+                tankId?: string;
+                status?: components["schemas"]["ReconciliationStatus"];
+                /** @description `nextCursor` from the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationPage"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN, OPERATIONS, FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReconciliationController_dip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDipRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: OPERATIONS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    ReconciliationController_runningVariance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunningVariance"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN, OPERATIONS, FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReconciliationController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN, OPERATIONS, FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reconciliation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReconciliationController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseReconciliationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Allowed roles: ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorBody"];
+                };
+            };
+        };
+    };
+    ReconciliationController_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceDipRequest"];
+            };
+        };
+        responses: {
+            /** @description The new reading */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetail"];
                 };
             };
             /** @description Not signed in */
