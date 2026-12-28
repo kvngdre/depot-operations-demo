@@ -1,12 +1,85 @@
 # Depot Operations Demo
 
-A working demo of petroleum depot operations: truck scheduling, loading, stock reconciliation, role-based access and an audit log.
+A petroleum depot stores fuel in large tanks and loads it onto trucks. This web app runs that work: orders, the truck schedule, loading, stock, and the daily check that the fuel in the tanks matches the records.
 
 **All companies, people, trucks and volumes are fictional.**
 
-> **Status:** sign-in, roles, the audit log, orders, the truck schedule and loading work. So do the dashboard, stock records and reconciliation. Live updates come next.
+|                       |                                                 |
+| --------------------- | ----------------------------------------------- |
+| **Live demo**         | _Link to follow after deployment_               |
+| **Walkthrough video** | _Link to follow_                                |
+| **Built with**        | Next.js, NestJS, TypeScript, PostgreSQL, Docker |
 
-## Run it
+![Dashboard with an open variance and tank levels](docs/images/dashboard.png)
+
+## The problem
+
+Fuel goes missing in small amounts: a meter that reads low, a spill nobody wrote down, a delivery note typed in wrongly. Paper and spreadsheets make this hard to see, because figures can be changed later and nobody can say who changed them.
+
+This system answers three questions:
+
+1. **Where is my order?** Customers follow it from payment to dispatch.
+2. **Can this truck load now?** Two trucks cannot book the same bay at the same time, or be promised the same fuel.
+3. **Does the tank hold what the records say?** Each dip (a measurement of the tank) is compared with the records. A large difference stays open until Admin explains it, and small ones are added up, so a slow loss shows.
+
+## Try it in three minutes
+
+Every role is one click on the sign-in page. The demo data resets every six hours, and the next reset time is at the top of each page.
+
+1. **Admin:** the dashboard opens on a shortage in tank TK-02. Select "Review and close" to see how the figure was worked out.
+2. **Admin:** open Reconciliation and look at TK-04. Every period was within the limit, but all ten were short.
+3. **Operations:** open Orders and move one along: approve it, give it a truck, load it.
+4. **Customer:** place an order. It can see only its own company's orders.
+5. **Admin:** the audit log shows who did all of that.
+
+| Reconciliation, line by line                                               | On a phone                                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------- |
+| ![The sum behind a shortage, step by step](docs/images/reconciliation.png) | ![Operations dashboard on a phone](docs/images/phone.png) |
+
+![Truck schedule by bay and hour](docs/images/schedule.png)
+
+## Architecture
+
+```mermaid
+flowchart TB
+    visitor([Visitor's browser])
+    subgraph server["One server, Docker Compose"]
+        caddy["Caddy<br/>HTTPS, the only public part"]
+        web["Web app<br/>Next.js"]
+        api["API<br/>NestJS, all rules and roles"]
+        db[("PostgreSQL<br/>stock ledger, audit log")]
+        reset["Reset<br/>every six hours"]
+    end
+    visitor -- HTTPS --> caddy --> web
+    web -- "REST" --> api
+    api -- "restricted database role" --> db
+    reset -- "owner database role" --> db
+```
+
+- **The browser never talks to the API.** The web app calls it on the visitor's behalf, so the API needs no public address. Scripts in the page cannot read the session cookie.
+- **The API decides everything.** The screens hide what a role cannot do, but the API checks every request again.
+- **The API cannot rewrite history.** Its database role can add stock and audit entries, but not change or delete them.
+- **One API, split into modules** for orders, visits, stock, reconciliation, users and audit. The web app's types are generated from the API's OpenAPI description.
+
+GitHub Actions tests every change, builds the images for the server's ARM64 processor and publishes them after a merge. The server only pulls them.
+
+## Key decisions
+
+| Decision                                                                                                                | Why                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [Stock is a ledger](docs/adr/0003-append-only-ledger.md): signed entries that are only ever added                       | The balance is always the sum of its history. Mistakes are corrected by new entries, not edits. |
+| [The tank is locked before its stock is read](docs/adr/0006-tank-locking.md)                                            | Without the lock, two trucks loading at once took a tank to -30,000 litres in a trial.          |
+| [A dip counts everything that happened before it](docs/adr/0007-reconciliation.md)                                      | A delivery entered late is recorded but never counted twice, and past periods do not change.    |
+| [The database enforces key rules itself](docs/adr/0004-database-enforced-rules.md), such as no overlapping bay bookings | They hold even if the application has a bug.                                                    |
+| [Sessions are kept on the server](docs/adr/0005-sessions-and-roles.md)                                                  | A disabled account or a changed role takes effect at once.                                      |
+| [One API, not many services](docs/adr/0001-modular-monolith.md)                                                         | A loading updates the truck, order, stock and audit log together, or not at all.                |
+| [Drizzle for database access](docs/adr/0002-drizzle.md)                                                                 | Typed queries, with migrations in plain SQL.                                                    |
+| [One small server that only pulls images](docs/adr/0008-deployment.md)                                                  | Cheap and simple. If it stops, the demo is down, which is acceptable here.                      |
+| [The demo resets while people use it](docs/adr/0009-demo-reset.md)                                                      | Visitors stay signed in, and their requests are not cut off.                                    |
+
+## Set up
+
+### Run it
 
 You need Docker.
 
@@ -20,11 +93,9 @@ docker compose up
 | http://localhost:3001/docs   | API documentation |
 | http://localhost:3001/health | Health check      |
 
-Open the web app and choose a demo account: Admin, Operations, Finance or Customer.
+No `.env` file is needed. The passwords in `docker-compose.yml` are for local use only. Data is not reset on a schedule here.
 
-No `.env` file is needed. The passwords in `docker-compose.yml` are for local use only.
-
-## Develop
+### Develop
 
 You need Node 24.9 or later, pnpm 10 and Docker.
 
@@ -50,9 +121,14 @@ pnpm --filter web dev
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm test`                     | Runs unit and integration tests. Needs the `db` service, and uses a separate `depot_test` database.                                                 |
 | `pnpm e2e`                      | Runs the browser tests against a system started with `docker compose up`. The first time, run `pnpm --filter e2e exec playwright install chromium`. |
+| `pnpm --filter e2e demo-reset`  | Tests a reset while people are signed in. It deletes the data in the system it runs against.                                                        |
 | `pnpm lint`, `pnpm typecheck`   | Static checks                                                                                                                                       |
 | `pnpm demo:reset`               | Deletes everything and reloads the demo data. Refuses to run unless `DEMO_MODE=true`.                                                               |
 | `pnpm --filter api db:generate` | Creates a migration after a schema change                                                                                                           |
+
+### Deploy
+
+The [deployment plan](docs/deployment-plan.md) has the steps, costs and memory use, and the [checklist](docs/deployment-checklist.md) covers what to verify before sharing the link.
 
 ## Structure
 
@@ -65,21 +141,6 @@ pnpm --filter web dev
 | `deploy`          | What the server runs                 |
 | `docs/adr`        | Records of the main design decisions |
 
-## Design decisions
-
-- [0001: Modular monolith](docs/adr/0001-modular-monolith.md)
-- [0002: Drizzle for database access](docs/adr/0002-drizzle.md)
-- [0003: Append-only stock ledger](docs/adr/0003-append-only-ledger.md)
-- [0004: Rules enforced by the database](docs/adr/0004-database-enforced-rules.md)
-- [0005: Server-side sessions and role checks](docs/adr/0005-sessions-and-roles.md)
-- [0006: Locking a tank before changing its stock](docs/adr/0006-tank-locking.md)
-- [0007: Dips, late entries and corrections](docs/adr/0007-reconciliation.md)
-- [0008: One small server that only pulls images](docs/adr/0008-deployment.md)
-
-See also the [deployment plan](docs/deployment-plan.md) and [checklist](docs/deployment-checklist.md).
-
-The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
-
 ## Known limitations
 
 - Volumes are not corrected for temperature.
@@ -87,12 +148,18 @@ The audit log and reconciliation are designed to support audits. This project do
 - Stock is reserved when loading starts, not when a truck is scheduled.
 - A load interrupted partway cannot be aborted or recorded as partial. Its truck keeps the bay, and its stock stays reserved, until the full volume is recorded.
 - One Admin is enough to approve an adjustment or a receipt correction. A real depot may want two people.
+- Screens do not update live. Reload the page to see what someone else has done.
+- The site is one server with no backups. The data is fictional, and is reset anyway.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
-- The per-visitor limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
+- The per-visitor sign-in limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
 - There are no screens for users, products, tanks or trucks. Admin manages them through the API.
 - There is no password reset or change.
 - Refunds for cancelled orders are not modelled.
 
+The audit log and reconciliation are designed to support audits. This project does not claim compliance with any regulation.
+
 ## Next steps
+
+Live updates between screens, using WebSockets.
 
 Out of scope for this demo: real payments, SMS, GPS tracking, ERP integration, a native mobile app, HSE reporting and AI features.

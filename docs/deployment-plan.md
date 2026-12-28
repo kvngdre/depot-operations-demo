@@ -52,7 +52,7 @@ The AWS steps need your identity, card and sign-in, so you do them. Never paste 
 2. **Turn on two-step sign-in (MFA)** for that main login. Anyone who gets into it controls everything, including spending.
 3. **Create a budget alert** in Billing, for example at $20 a month. It emails you. It does not stop spending.
 4. **Choose a web address.** HTTPS certificates are issued to a name, so the server needs one. Either buy a domain or use a free subdomain service.
-5. **Make the images public.** GitHub publishes them privately the first time. On GitHub, open your profile, then Packages. For both `depot-operations-demo/api` and `depot-operations-demo/web`, open Package settings and change the visibility to Public. They hold the same code as this public repository, and no passwords.
+5. **Make the images public.** GitHub publishes them privately the first time. On GitHub, open your profile, then Packages. For both `depot-operations-demo/api` and `depot-operations-demo/web`, open Package settings and change the visibility to Public. They hold the same code as this public repository. CI searches every layer for secrets and private data before publishing.
 6. **Create a role for the server** in IAM, with the AWS policy `AmazonSSMManagedInstanceCore`. A role is a set of permissions a server can hold. This one lets you open its terminal from the AWS website, and nothing else.
 7. **Launch the server (EC2)** with these settings:
 
@@ -88,15 +88,16 @@ The AWS steps need your identity, card and sign-in, so you do them. Never paste 
 
 ### Prepared in this repository
 
-| File                         | What it does                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `deploy/compose.yml`         | Runs the published images. Only Caddy's ports are open.                               |
-| `deploy/Caddyfile`           | HTTPS, `Strict-Transport-Security`, and the visitor's true address                    |
-| `deploy/setup.sh`            | Sets up or updates the server, and creates the passwords there                        |
-| `deploy/reset.sh`            | Reloads the demo data                                                                 |
-| `deploy/check.sh`            | Checks the open ports and the memory used                                             |
-| `e2e/forged-address.spec.ts` | The forged-address test                                                               |
-| `.github/workflows/ci.yml`   | Builds the ARM64 images, runs all of the above on ARM64, then publishes after a merge |
+| File                         | What it does                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `deploy/compose.yml`         | Runs the published images. Only Caddy's ports are open.                                                      |
+| `deploy/Caddyfile`           | HTTPS, `Strict-Transport-Security`, and the visitor's true address                                           |
+| `deploy/setup.sh`            | Sets up or updates the server, and creates the passwords there                                               |
+| `deploy/reset.sh`            | Resets the demo data now. The `reset` container does it every six hours ([ADR 0009](adr/0009-demo-reset.md)) |
+| `deploy/check.sh`            | Checks the open ports and the memory used                                                                    |
+| `deploy/check-image.sh`      | Searches every layer of an image for secrets, `.env` files and personal data                                 |
+| `e2e/forged-address.spec.ts` | The forged-address test                                                                                      |
+| `.github/workflows/ci.yml`   | Builds the ARM64 images, runs all of the above on ARM64, then publishes after a merge                        |
 
 ## Forged-address test
 
@@ -113,5 +114,4 @@ From a second real address, sign-in still worked. The limit is per visitor, not 
 ## Still to decide
 
 - The web address
-- The demo data reset interval. A line in the server's scheduler (cron) will then run `deploy/reset.sh`. A reset signs everyone out.
 - What happens when the Free plan ends

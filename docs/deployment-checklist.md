@@ -9,5 +9,5 @@ To complete before sharing the live link. The [deployment plan](deployment-plan.
 - [ ] `COOKIE_SECURE` is not set, so it stays on. The site sends `Strict-Transport-Security`, and `http://` leads to `https://`.
 - [ ] `/opt/depot/.env` was created by the set-up script and is readable only by root. No password comes from `docker-compose.yml`, and none was pasted anywhere.
 - [ ] `sudo bash /opt/depot/check.sh memory` passes after the browser tests.
-- [ ] The demo data reset interval is agreed and scheduled.
+- [ ] The page shows the next reset time, and `sudo docker logs depot-reset-1` shows the same one.
 - [ ] The budget alert is on.
