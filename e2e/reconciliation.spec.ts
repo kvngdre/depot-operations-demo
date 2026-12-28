@@ -9,6 +9,7 @@ test('a dip finds a shortage, and only Admin can close it', async ({ browser }) 
   const admin = await signIn(browser, 'Admin');
 
   // Read what the records say now, so the test can be repeated without resetting the data.
+  await button(operations, 'Menu').click();
   await operations.getByRole('link', { name: 'Stock', exact: true }).click();
   const card = operations.getByRole('listitem').filter({
     has: operations.getByRole('heading', { name: new RegExp(`^${TANK}`) }),

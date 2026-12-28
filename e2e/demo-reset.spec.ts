@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { execSync } from 'node:child_process';
-import { button, PHONE, said, signIn } from './support';
+import { button, PHONE, said, signIn, withoutLive } from './support';
 
 /** Deletes everything in the system it runs against, so it needs to be told how. */
 const COMMAND =
@@ -21,20 +21,22 @@ test('people who are signed in can carry on after a reset', async ({ browser }) 
   const finance = await signIn(browser, 'Finance');
   const admin = await signIn(browser, 'Admin');
   const order = await placeOrder(customer);
+  await withoutLive(finance);
   await finance.goto(order);
   await expect(button(finance, 'Confirm payment')).toBeVisible();
 
   execSync(COMMAND, { cwd: '..', stdio: 'inherit' });
 
-  // Finance presses a button on an order that is gone, and is told so in plain words.
+  // The customer's page finds out by itself. The old order is gone.
+  await said(customer, /a reset of the demo data removed it/);
+
+  // Finance has no live connection, presses a button on an order that is gone, and is told so in plain words.
   await button(finance, 'Confirm payment').click();
   await expect(
     finance.getByText(/could not be found|a reset of the demo data removed it/),
   ).toBeVisible();
 
-  // The customer is still signed in. The old order is gone, and a new one works.
-  await customer.reload();
-  await said(customer, /a reset of the demo data removed it/);
+  // The customer is still signed in, and a new order works.
   await customer.getByRole('link', { name: 'Go to home' }).click();
   await expect(customer.getByRole('heading', { name: /^Welcome/ })).toBeVisible();
   await placeOrder(customer);
@@ -59,6 +61,8 @@ test('the next reset is shown, and an open page updates itself after it', async 
 
   // Only the browser's clock moves. The page must then ask the server again by itself.
   await customer.clock.install();
+  // Even with no live connection, which would hide a broken timer by updating the page itself.
+  await withoutLive(customer);
   await customer.goto('/orders');
   await expect(notice).toBeVisible();
   // Next.js also fetches pages in advance, for the links on screen. Those do not count.
