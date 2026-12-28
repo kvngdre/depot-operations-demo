@@ -127,6 +127,11 @@ jobs:
             docker tag "$IMAGES/$app:latest" "$IMAGES/$app:${{ github.sha }}"
             docker push --all-tags "$IMAGES/$app"
           done
+      - name: Show what uses the web ports on failure
+        if: failure()
+        run: |
+          sudo ss -tuanp '( sport = :80 or sport = :443 )'
+          sysctl net.ipv4.ip_local_port_range net.ipv4.ip_unprivileged_port_start
       - name: Show logs on failure
         if: failure()
         run: cd /opt/depot && sudo docker compose logs
