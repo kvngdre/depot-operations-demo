@@ -49,8 +49,13 @@ test('people who are signed in can carry on after a reset', async ({ browser }) 
 
 test('the next reset is shown, and an open page updates itself after it', async ({ browser }) => {
   const customer = await signIn(browser, 'Customer');
-  const notice = customer.getByText(/Next data reset: \d\d:00 Lagos time/);
-  test.skip(!(await notice.isVisible()), 'Resets are not scheduled on this system');
+  // The notice arrives after the rest of the page, in a hidden element, and is then moved into
+  // place. So wait for the whole page before looking, and expect only the visible one.
+  const sent = customer.getByText(/Next data reset: \d\d:00 Lagos time/);
+  const notice = sent.filter({ visible: true });
+  await customer.goto('/');
+  const scheduled = (await sent.count()) > 0;
+  test.skip(!scheduled && !process.env.CI, 'Resets are not scheduled on this system');
 
   // Only the browser's clock moves. The page must then ask the server again by itself.
   await customer.clock.install();
