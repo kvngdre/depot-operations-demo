@@ -16,6 +16,13 @@ async function placeOrder(customer: Page): Promise<string> {
 
 const isLive = (page: Page) => expect(page.getByText('Live', { exact: true })).toBeVisible();
 
+/** A page also loads its data once, up to a second after connecting. That must not pass for news. */
+async function settled(page: Page) {
+  await isLive(page);
+  await page.waitForTimeout(1_500);
+  await page.waitForLoadState('networkidle');
+}
+
 /** Lets a test prove that the page changed without being loaded again. */
 const mark = (page: Page) => page.evaluate(() => void Object.assign(window, { marked: true }));
 const notReloaded = async (page: Page) =>
@@ -31,8 +38,7 @@ test('a customer’s phone follows an order by itself', async ({ browser }) => {
   const customer = await signIn(browser, 'Customer', PHONE);
   const order = await placeOrder(customer);
   await customer.goto(order);
-  await isLive(customer);
-  await customer.waitForLoadState('networkidle');
+  await settled(customer);
   await mark(customer);
 
   await confirmPayment(await signIn(browser, 'Finance'), order);
@@ -55,22 +61,32 @@ test('a page that updates keeps what was typed into it', async ({ browser }) => 
   const operations = await signIn(browser, 'Operations');
   await operations.goto(order);
   await button(operations, 'Approve order').click();
+  const tank = operations.getByLabel(/^Tank/);
   await operations.getByLabel(/^Start time/).fill('09:15');
   await operations.getByLabel('Bay').selectOption('Bay 3');
-  await isLive(operations);
-  await operations.waitForLoadState('networkidle');
+  await tank.selectOption({ index: 1 });
+  await settled(operations);
+  const chosen = tank.locator('option:checked');
+  const before = (await chosen.textContent())!;
 
-  const updated = operations.waitForResponse(
-    (response) =>
-      response.url().includes(order) &&
-      response.request().headers().rsc === '1' &&
-      !response.request().headers()['next-router-prefetch'],
-  );
-  await placeOrder(customer);
-  await (await updated).finished();
-  await operations.waitForTimeout(500);
+  // A delivery into that tank is recorded elsewhere, which changes the litres shown in the form.
+  const elsewhere = await operations.context().newPage();
+  await elsewhere.goto('/stock/receipt');
+  await elsewhere
+    .getByLabel('Tank')
+    .selectOption({ label: `${before.slice(0, before.indexOf(','))}, AGO` });
+  await elsewhere.getByLabel('Volume received, in litres').fill('1000');
+  await elsewhere.getByLabel('Delivery note number').fill('GRN-LIVE');
+  const lagos = new Date(Date.now() + 3_600_000).toISOString();
+  await elsewhere.getByLabel('Date').fill(lagos.slice(0, 10));
+  await elsewhere.getByLabel('Time').fill(lagos.slice(11, 16));
+  await button(elsewhere, 'Save receipt').click();
+  await expect(button(elsewhere, 'Record another')).toBeVisible();
+
+  await expect(chosen).not.toHaveText(before);
+  await expect(chosen).toContainText(before.slice(0, before.indexOf(',')));
   await expect(operations.getByLabel(/^Start time/)).toHaveValue('09:15');
-  await expect(operations.getByLabel('Bay').locator('option:checked')).toHaveText(/Bay 3/);
+  await expect(operations.getByLabel('Bay').locator('option:checked')).toHaveText('Bay 3');
 });
 
 test('a page that lost its connection says so, and then catches up', async ({ browser }) => {
@@ -84,8 +100,7 @@ test('a page that lost its connection says so, and then catches up', async ({ br
     drop = () => void socket.close();
   });
   await customer.goto(order);
-  await isLive(customer);
-  await customer.waitForLoadState('networkidle');
+  await settled(customer);
   await mark(customer);
 
   online = false;
