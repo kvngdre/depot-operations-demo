@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { button, PHONE, said, signIn } from './support';
+import { button, PHONE, said, signIn, withoutLive } from './support';
 
 const LITRES = '20000';
 
@@ -26,9 +26,11 @@ test('an order goes from a customer’s phone to dispatch', async ({ browser }) 
   await customer.goto(orderPath);
   await expect(button(customer, 'Confirm payment')).toHaveCount(0);
 
-  // Finance confirms the payment, with the same order already open in a second tab.
+  // Finance confirms the payment, with the same order already open in a second tab that
+  // cannot hear about changes.
   await finance.goto(orderPath);
   const staleTab = await finance.context().newPage();
+  await withoutLive(staleTab);
   await staleTab.goto(orderPath);
   await button(finance, 'Confirm payment').click();
   await said(finance, 'Payment confirmed.');

@@ -1,6 +1,7 @@
 import { hash } from '@node-rs/argon2';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { announceReset } from '../../live/announcements';
 import type { Database } from '../client';
 import * as s from '../schema';
 import { buildDemoData } from './demo-data';
@@ -56,6 +57,7 @@ async function replaceData(db: Database, data: ReturnType<typeof buildDemoData>)
     await tx.insert(s.stockMovements).values(data.movements);
     await tx.insert(s.auditLog).values(data.auditLog);
     if (kept.length > 0) await tx.insert(s.sessions).values(kept);
+    await announceReset(tx);
   });
 }
 

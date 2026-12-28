@@ -10,4 +10,5 @@ To complete before sharing the live link. The [deployment plan](deployment-plan.
 - [ ] `/opt/depot/.env` was created by the set-up script and is readable only by root. No password comes from `docker-compose.yml`, and none was pasted anywhere.
 - [ ] `sudo bash /opt/depot/check.sh memory` passes after the browser tests.
 - [ ] The page shows the next reset time, and `sudo docker logs depot-reset-1` shows the same one.
+- [ ] Pages show "Live", and an order changed in one browser changes in another without a reload.
 - [ ] The budget alert is on.

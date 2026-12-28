@@ -4,11 +4,11 @@ A petroleum depot stores fuel in large tanks and loads it onto trucks. This web 
 
 **All companies, people, trucks and volumes are fictional.**
 
-|                       |                                                 |
-| --------------------- | ----------------------------------------------- |
-| **Live demo**         | _Link to follow after deployment_               |
-| **Walkthrough video** | _Link to follow_                                |
-| **Built with**        | Next.js, NestJS, TypeScript, PostgreSQL, Docker |
+|                       |                                                   |
+| --------------------- | ------------------------------------------------- |
+| **Try it**            | On your own computer, with [one command](#run-it) |
+| **Walkthrough video** | _Link to follow_                                  |
+| **Built with**        | Next.js, NestJS, TypeScript, PostgreSQL, Docker   |
 
 ![Dashboard with an open variance and tank levels](docs/images/dashboard.png)
 
@@ -24,7 +24,7 @@ This system answers three questions:
 
 ## Try it in three minutes
 
-Every role is one click on the sign-in page. The demo data resets every six hours, and the next reset time is at the top of each page.
+[Start it](#run-it), then open http://localhost:3000. Every role is one click on the sign-in page. Open one role in a normal window and another in a private one to see changes arrive by themselves.
 
 1. **Admin:** the dashboard opens on a shortage in tank TK-02. Select "Review and close" to see how the figure was worked out.
 2. **Admin:** open Reconciliation and look at TK-04. Every period was within the limit, but all ten were short.
@@ -50,18 +50,19 @@ flowchart TB
         db[("PostgreSQL<br/>stock ledger, audit log")]
         reset["Reset<br/>every six hours"]
     end
-    visitor -- HTTPS --> caddy --> web
-    web -- "REST" --> api
+    visitor -- HTTPS and WebSocket --> caddy --> web
+    web -- "REST, and live updates" --> api
     api -- "restricted database role" --> db
     reset -- "owner database role" --> db
 ```
 
 - **The browser never talks to the API.** The web app calls it on the visitor's behalf, so the API needs no public address. Scripts in the page cannot read the session cookie.
 - **The API decides everything.** The screens hide what a role cannot do, but the API checks every request again.
+- **Pages update themselves.** PostgreSQL announces each saved change, and the API tells the open pages that may know about it. They then load their data again through the normal checks.
 - **The API cannot rewrite history.** Its database role can add stock and audit entries, but not change or delete them.
 - **One API, split into modules** for orders, visits, stock, reconciliation, users and audit. The web app's types are generated from the API's OpenAPI description.
 
-GitHub Actions tests every change, builds the images for the server's ARM64 processor and publishes them after a merge. The server only pulls them.
+GitHub Actions tests every change, builds the images for the server's ARM64 processor and publishes them after a merge. A server only has to pull them.
 
 ## Key decisions
 
@@ -75,6 +76,7 @@ GitHub Actions tests every change, builds the images for the server's ARM64 proc
 | [One API, not many services](docs/adr/0001-modular-monolith.md)                                                         | A loading updates the truck, order, stock and audit log together, or not at all.                |
 | [Drizzle for database access](docs/adr/0002-drizzle.md)                                                                 | Typed queries, with migrations in plain SQL.                                                    |
 | [One small server that only pulls images](docs/adr/0008-deployment.md)                                                  | Cheap and simple. If it stops, the demo is down, which is acceptable here.                      |
+| [Live messages carry no data](docs/adr/0010-live-updates.md), only word that something changed                          | Roles are checked in one place, and nobody hears of a change that was undone.                   |
 | [The demo resets while people use it](docs/adr/0009-demo-reset.md)                                                      | Visitors stay signed in, and their requests are not cut off.                                    |
 
 ## Set up
@@ -148,8 +150,8 @@ The [deployment plan](docs/deployment-plan.md) has the steps, costs and memory u
 - Stock is reserved when loading starts, not when a truck is scheduled.
 - A load interrupted partway cannot be aborted or recorded as partial. Its truck keeps the bay, and its stock stays reserved, until the full volume is recorded.
 - One Admin is enough to approve an adjustment or a receipt correction. A real depot may want two people.
-- Screens do not update live. Reload the page to see what someone else has done.
-- The site is one server with no backups. The data is fictional, and is reset anyway.
+- Each change makes the open pages it concerns load again. A large depot would need finer updates. The audit log does not update by itself.
+- It is not deployed. The files to run it on one small server are ready and tested, but that server would have no backups, and its data would reset every six hours.
 - Sign-in attempts are counted in memory, so the limits apply to a single API process.
 - The per-visitor sign-in limit needs a proxy in front of the web app that sets `X-Forwarded-For`. Without one, visitors can forge their address.
 - There are no screens for users, products, tanks or trucks. Admin manages them through the API.
@@ -160,6 +162,6 @@ The audit log and reconciliation are designed to support audits. This project do
 
 ## Next steps
 
-Live updates between screens, using WebSockets.
+Deploying it to AWS, following the [deployment plan](docs/deployment-plan.md).
 
 Out of scope for this demo: real payments, SMS, GPS tracking, ERP integration, a native mobile app, HSE reporting and AI features.

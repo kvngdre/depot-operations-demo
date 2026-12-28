@@ -16,6 +16,10 @@ export async function signIn(
   return page;
 }
 
+/** Keeps a page as it was loaded, as if its connection for live updates were down. */
+export const withoutLive = (page: Page) =>
+  page.routeWebSocket('**/live', (socket) => void socket.close());
+
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 export const said = (page: Page, text: string | RegExp) =>
   expect(page.locator('main').getByText(text)).toBeVisible();

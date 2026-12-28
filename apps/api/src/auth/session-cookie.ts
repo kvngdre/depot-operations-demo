@@ -1,4 +1,5 @@
-import type { CookieOptions, Request } from 'express';
+import type { CookieOptions } from 'express';
+import type { IncomingMessage } from 'node:http';
 import { SESSION_MS } from './sessions.service';
 
 export const SESSION_COOKIE = 'depot_session';
@@ -15,7 +16,7 @@ export const sessionCookieOptions = (secure: boolean): CookieOptions => ({
   maxAge: SESSION_MS,
 });
 
-export function readSessionToken(request: Request): string | undefined {
+export function readSessionToken(request: IncomingMessage): string | undefined {
   const prefix = `${SESSION_COOKIE}=`;
   return request.headers.cookie
     ?.split(';')
