@@ -1,5 +1,18 @@
 import { plainToInstance, Type } from 'class-transformer';
-import { IsIn, IsInt, IsString, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
+
+/** Only hours that divide a day, so resets happen at the same times every day. */
+const RESET_HOURS = [1, 2, 3, 4, 6, 8, 12, 24];
+const RESET_MESSAGE = `RESET_EVERY_HOURS must be one of ${RESET_HOURS.join(', ')}`;
 
 const POSTGRES_URL = /^postgres(ql)?:\/\/.+/;
 
@@ -28,6 +41,12 @@ export class ApiEnv {
    */
   @IsString()
   TRUSTED_PROXIES: string = '';
+
+  /** Only used to show the next reset. Unset means that resets are not scheduled. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn(RESET_HOURS, { message: RESET_MESSAGE })
+  RESET_EVERY_HOURS?: number;
 }
 
 /** Settings for the migration command, which creates the restricted role from DATABASE_URL. */
@@ -50,6 +69,13 @@ export class SeedEnv {
   @IsString()
   @Matches(/^.{8,}$/, { message: 'DEMO_PASSWORD must have at least 8 characters' })
   DEMO_PASSWORD!: string;
+}
+
+/** Settings for the process that resets the demo data on a schedule. */
+export class ScheduleEnv extends SeedEnv {
+  @Type(() => Number)
+  @IsIn(RESET_HOURS, { message: RESET_MESSAGE })
+  RESET_EVERY_HOURS!: number;
 }
 
 /** Fails at start-up, naming every bad setting without printing its value. */

@@ -15,6 +15,7 @@ const ROLES: Role[] = ['ADMIN', 'OPERATIONS', 'FINANCE', 'CUSTOMER'];
 /** Who may call each route. A new route fails the first test below until it is added here. */
 const PERMISSIONS: Record<string, 'public' | Role[]> = {
   'GET /health': 'public',
+  'GET /demo': 'public',
   'POST /auth/login': 'public',
   'POST /auth/demo-login': 'public',
   'POST /auth/logout': 'public',

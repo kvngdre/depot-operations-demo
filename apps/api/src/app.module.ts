@@ -3,6 +3,7 @@ import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
 import { DatabaseModule } from './db/database.module';
+import { DemoController } from './demo/demo.controller';
 import { HealthController } from './health/health.controller';
 import { OrdersModule } from './orders/orders.module';
 import { ReconciliationModule } from './reconciliation/reconciliation.module';
@@ -20,6 +21,6 @@ import { VisitsModule } from './visits/visits.module';
     VisitsModule,
     ReconciliationModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, DemoController],
 })
 export class AppModule {}
