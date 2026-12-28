@@ -59,6 +59,7 @@ services:
       DEMO_MODE: 'true'
       # Only the web app, which passes on the address it was given by Caddy.
       TRUSTED_PROXIES: 172.30.1.10
+      WEB_ORIGIN: https://${SITE_ADDRESS:?}
       RESET_EVERY_HOURS: &reset-hours '6'
       NODE_OPTIONS: --max-old-space-size=256
     depends_on:

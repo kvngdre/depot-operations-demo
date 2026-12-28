@@ -3,6 +3,7 @@ import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/client';
 import { DB } from '../db/database.module';
 import { auditLog, users } from '../db/schema';
+import { announce } from '../live/announcements';
 import type { AuditAction, AuditEntityType } from './audit-actions';
 import type { AuditPage, AuditQuery } from './audit.dto';
 
@@ -21,10 +22,11 @@ export class AuditService {
 
   /**
    * Takes the caller's transaction, so the entry and the change it describes are saved together or
-   * not at all. Passing the plain database is a compile error.
+   * not at all. Passing the plain database is a compile error. Open pages are told of the change too.
    */
   async record(tx: Transaction, entry: AuditRecord): Promise<void> {
     await tx.insert(auditLog).values(entry);
+    await announce(tx, entry.entityType, entry.entityId);
   }
 
   /** Newest first. Pages by id, so entries added while someone is reading cannot shift the pages. */

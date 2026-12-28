@@ -42,6 +42,10 @@ export class ApiEnv {
   @IsString()
   TRUSTED_PROXIES: string = '';
 
+  /** The web app's address. Live connections started by any other site are refused. */
+  @Matches(/^https?:\/\/[^/]+$/, { message: 'WEB_ORIGIN must be an origin, with no path' })
+  WEB_ORIGIN: string = 'http://localhost:3000';
+
   /** Only used to show the next reset. Unset means that resets are not scheduled. */
   @IsOptional()
   @Type(() => Number)

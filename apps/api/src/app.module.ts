@@ -5,6 +5,7 @@ import { CatalogueModule } from './catalogue/catalogue.module';
 import { DatabaseModule } from './db/database.module';
 import { DemoController } from './demo/demo.controller';
 import { HealthController } from './health/health.controller';
+import { LiveModule } from './live/live.module';
 import { OrdersModule } from './orders/orders.module';
 import { ReconciliationModule } from './reconciliation/reconciliation.module';
 import { UsersModule } from './users/users.module';
@@ -20,6 +21,7 @@ import { VisitsModule } from './visits/visits.module';
     OrdersModule,
     VisitsModule,
     ReconciliationModule,
+    LiveModule,
   ],
   controllers: [HealthController, DemoController],
 })

@@ -26,6 +26,7 @@ export async function startApi({ env, customise = (builder) => builder }: Option
     DEMO_MODE: 'true',
     COOKIE_SECURE: 'true',
     TRUSTED_PROXIES: '',
+    WEB_ORIGIN: 'http://localhost:3000',
     ...env,
   };
   const builder = Test.createTestingModule({ imports: [AppModule] })
