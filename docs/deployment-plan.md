@@ -1,6 +1,6 @@
 # Deployment plan
 
-**Status:** files ready and tested. Nothing has been created on AWS.
+**Status:** on hold. The files are ready and tested, and nothing has been created on AWS.
 
 One small server runs the whole system with Docker Compose. Caddy, a proxy, handles HTTPS and is the only part the internet can reach. The reasons are in [ADR 0008](adr/0008-deployment.md).
 
