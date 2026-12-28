@@ -34,13 +34,14 @@ The server has 2 GB, and Ubuntu and Docker need roughly 600 MB of it.
 
 | Part       | Limit    | Highest seen on ARM64 in CI |
 | ---------- | -------- | --------------------------- |
-| Caddy      | 128 MB   | 35 MB                       |
-| Web app    | 384 MB   | 78 MB                       |
-| API        | 384 MB   | 58 MB                       |
-| PostgreSQL | 384 MB   | 96 MB                       |
-| **Total**  | 1,280 MB | 267 MB                      |
+| Caddy      | 128 MB   | 36 MB                       |
+| Web app    | 384 MB   | 73 MB                       |
+| API        | 384 MB   | 59 MB                       |
+| Demo reset | 128 MB   | 72 MB                       |
+| PostgreSQL | 384 MB   | 108 MB                      |
+| **Total**  | 1,408 MB | 348 MB                      |
 
-These were measured on an ARM64 machine while the browser tests ran. CI measures again on every change, and fails if anything is stopped for lack of memory. During an update, a short task with a 256 MB limit also runs. The set-up script adds 1 GB of swap space on the disk as a reserve.
+These were measured on an ARM64 machine while the browser tests and a data reset ran. CI measures again on every change, and fails if anything is stopped for lack of memory. During an update, a short task with a 256 MB limit also runs. The set-up script adds 1 GB of swap space on the disk as a reserve.
 
 ## Who does what
 
