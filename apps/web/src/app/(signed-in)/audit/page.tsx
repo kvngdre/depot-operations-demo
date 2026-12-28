@@ -79,9 +79,9 @@ function FilterForm(props: { filters: Filters; users: UserResponse[]; filtered: 
     <form
       key={JSON.stringify(filters)}
       action="/audit"
-      className="mt-6 grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium lg:grid-cols-5"
+      className="mt-6 grid gap-4 min-[420px]:grid-cols-2 rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium lg:grid-cols-5"
     >
-      <label className="col-span-2 lg:col-span-1">
+      <label className="min-[420px]:col-span-2 lg:col-span-1">
         Action
         <select name="action" defaultValue={filters.action ?? ''} className="field mt-1">
           <option value="">Any</option>
@@ -116,7 +116,7 @@ function FilterForm(props: { filters: Filters; users: UserResponse[]; filtered: 
       </label>
       <DateField name="from" label="From" defaultValue={filters.from} />
       <DateField name="to" label="To" defaultValue={filters.to} />
-      <div className="col-span-2 flex flex-wrap gap-3 lg:col-span-5">
+      <div className="flex flex-wrap gap-3 min-[420px]:col-span-2 lg:col-span-5">
         <button className="button-primary">Apply filters</button>
         {filtered && (
           <Link href="/audit" className="button-secondary">
