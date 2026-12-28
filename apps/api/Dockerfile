@@ -8,7 +8,7 @@ RUN pnpm install --frozen-lockfile --filter api
 COPY apps/api apps/api
 RUN pnpm --filter api build \
   && pnpm --filter api deploy --prod --legacy /out \
-  && cp -r apps/api/dist /out/dist
+  && rm -rf /out/dist && cp -r apps/api/dist /out/dist
 
 FROM node:24-alpine
 WORKDIR /app

@@ -1,9 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
+/** These disturb everything else, so each has its own command. */
+export const ALONE = ['forged-address.spec.ts', 'demo-reset.spec.ts'];
+
 /** Runs against a system that is already started, normally by `docker compose up`. */
 export default defineConfig({
   testDir: '.',
-  testIgnore: 'forged-address.spec.ts',
+  testIgnore: ALONE,
   timeout: 90_000,
   forbidOnly: !!process.env.CI,
   reporter: 'list',

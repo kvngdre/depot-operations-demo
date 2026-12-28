@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "forged-address": "playwright test --config forged-address.config.ts"
+    "forged-address": "playwright test --config alone.config.ts forged-address",
+    "demo-reset": "playwright test --config alone.config.ts demo-reset"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

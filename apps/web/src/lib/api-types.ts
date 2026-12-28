@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DemoController_about"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -574,6 +590,13 @@ export interface components {
             /** @enum {string} */
             database: "up";
         };
+        DemoResponse: {
+            /**
+             * Format: date-time
+             * @description Null when resets are not scheduled
+             */
+            nextResetAt: string | null;
+        };
         LoginRequest: {
             /** @example operations@demo.example */
             email: string;
@@ -1086,6 +1109,7 @@ export interface components {
     pathItems: never;
 }
 export type HealthResponse = components['schemas']['HealthResponse'];
+export type DemoResponse = components['schemas']['DemoResponse'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type UserRole = components['schemas']['UserRole'];
 export type DemoLoginRequest = components['schemas']['DemoLoginRequest'];
@@ -1161,6 +1185,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    DemoController_about: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoResponse"];
+                };
             };
         };
     };

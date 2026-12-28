@@ -59,6 +59,7 @@ services:
       DEMO_MODE: 'true'
       # Only the web app, which passes on the address it was given by Caddy.
       TRUSTED_PROXIES: 172.30.1.10
+      RESET_EVERY_HOURS: &reset-hours '6'
       NODE_OPTIONS: --max-old-space-size=256
     depends_on:
       seed: { condition: service_completed_successfully }
@@ -84,12 +85,30 @@ services:
     restart: 'no'
     mem_limit: 256m
     command: ['node', 'dist/db/seed/seed.cli.js', '--if-empty']
-    environment:
+    environment: &seed-environment
       MIGRATION_DATABASE_URL: postgres://depot_owner:${OWNER_DB_PASSWORD:?}@db:5432/depot
       DEMO_MODE: 'true'
       DEMO_PASSWORD: ${DEMO_PASSWORD:?}
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+  # Sleeps until each reset. Kept apart from the API, which never holds the owner's password.
+  reset:
+    <<: *api
+    mem_limit: 128m
+    command: ['node', 'dist/demo/schedule.cli.js']
+    environment:
+      <<: *seed-environment
+      RESET_EVERY_HOURS: *reset-hours
+      NODE_OPTIONS: --max-old-space-size=64
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    # So that setup.sh reports a failure if this keeps crashing.
+    healthcheck:
+      test: ['CMD', 'pgrep', '-f', 'schedule.cli.js']
+      interval: 10s
+      timeout: 3s
+      retries: 6
 
   db:
     <<: *app

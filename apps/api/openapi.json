@@ -25,6 +25,27 @@
         ]
       }
     },
+    "/demo": {
+      "get": {
+        "operationId": "DemoController_about",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "demo"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "AuthController_login",
@@ -2170,6 +2191,20 @@
         "required": [
           "status",
           "database"
+        ]
+      },
+      "DemoResponse": {
+        "type": "object",
+        "properties": {
+          "nextResetAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null when resets are not scheduled"
+          }
+        },
+        "required": [
+          "nextResetAt"
         ]
       },
       "LoginRequest": {
